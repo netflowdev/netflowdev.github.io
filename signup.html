@@ -107,7 +107,7 @@
     <button class="btn" id="submit-btn" onclick="doSignup()">Create Account →</button>
 
     <div class="login-link">
-      Already have an account? <a href="admin_panel.html">Log in</a>
+      Already have an account? <a href="admin-panel.html">Log in</a>
     </div>
   </div>
 
@@ -155,6 +155,17 @@
       return;
     }
 
+    if (!/^[6-9]\d{9}$/.test(body.mobile)) {
+      err.textContent = 'Enter a valid 10-digit mobile number.';
+      err.style.display = 'block';
+      return;
+    }
+    if (body.username.length < 4 || body.password.length < 6) {
+      err.textContent = 'Username needs 4+ characters and password 6+ characters.';
+      err.style.display = 'block';
+      return;
+    }
+
     btn.disabled = true;
     btn.textContent = 'Creating account...';
 
@@ -167,8 +178,12 @@
       const data = await res.json();
 
       if (data.success) {
-        const target = franchiseType === 'iptv_only' ? REDIRECT_IPTV : REDIRECT_FULL;
-        window.location.href = target;
+        document.querySelector('.card').innerHTML =
+          '<div class="logo">NetFlow</div>' +
+          '<div class="sub" style="margin-bottom:12px">Thank you! Your request is submitted.</div>' +
+          '<p style="font-size:14px;line-height:1.6;color:var(--text2)">We will verify your details and contact you on your mobile number. You can log in once your account is approved.</p>' +
+          '<div class="login-link"><a href="admin-panel.html">Go to login</a></div>';
+        return;
       } else {
         err.textContent = data.error || 'Signup failed. Please try again.';
         err.style.display = 'block';
