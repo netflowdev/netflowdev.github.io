@@ -2590,11 +2590,11 @@
                 <div class="sc-row">
                   <div class="sc-icon" style="background: rgba(107, 114, 128, 0.12); color: #6b7280">⏻</div>
                   <div class="sc-text">
-                    <div class="sc-label">Inactive</div>
+                    <div class="sc-label">Permanently Disconnected</div>
                     <div class="sc-val" id="s-inactive" style="color: var(--txt2)">—</div>
                   </div>
                 </div>
-                <div class="sc-sub">disconnected</div>
+                <div class="sc-sub">customers</div>
               </div>
               <div class="sc red fade-up fade-up-d3" onclick="openCustFilter('due','due',-1)">
                 <div class="sc-row">
@@ -2610,7 +2610,7 @@
                 <div class="sc-row">
                   <div class="sc-icon purple">⏸</div>
                   <div class="sc-text">
-                    <div class="sc-label">Suspended</div>
+                    <div class="sc-label">Blocked</div>
                     <div class="sc-val" id="s-suspended">—</div>
                   </div>
                 </div>
@@ -2678,7 +2678,7 @@
                 <option value="soon7">Expiring in 7 days</option>
                 <option value="recent7">Expired in last 7 days</option>
                 <option value="suspended">Suspended</option>
-                <option value="disconnected">Inactive</option>
+                <option value="disconnected">Permanently Disconnected</option>
                 <option value="due">Balance due</option>
               </select>
               <select class="fsel" id="cbilling" onchange="_custViewChanged()">
@@ -2785,7 +2785,7 @@
                 <option value="">All types</option>
                 <option value="update">NetAdmin Renewal</option>
                 <option value="expiry">Expiry sync</option>
-                <option value="suspend">Suspend</option>
+                <option value="suspend">Block</option>
                 <option value="reactivate">Reactivate</option>
                 <option value="jaze_renew">Jaze Renewal</option>
               </select>
@@ -3454,7 +3454,7 @@
                     <button type="button" class="wa-chip" data-chip="due" onclick="setWaChip('due')">Balance due</button>
                     <button type="button" class="wa-chip" data-chip="exp3" onclick="setWaChip('exp3')">Expiring in 3 days</button>
                     <button type="button" class="wa-chip" data-chip="exp7" onclick="setWaChip('exp7')">Expiring in 7 days</button>
-                    <button type="button" class="wa-chip" data-chip="suspended" onclick="setWaChip('suspended')">Suspended</button>
+                    <button type="button" class="wa-chip" data-chip="suspended" onclick="setWaChip('suspended')">Blocked</button>
                   </div>
                   <div style="margin-top:12px;border:1px solid var(--border);border-radius:10px;overflow:hidden">
                     <div style="overflow-x:auto">
@@ -3775,7 +3775,7 @@
                       <select id="iptv-cfg-status">
                         <option value="active">Active</option>
                         <option value="grace">Grace</option>
-                        <option value="suspended">Suspended</option>
+                        <option value="suspended">Blocked</option>
                       </select>
                     </div>
                   </div>
@@ -4290,10 +4290,10 @@
                 </select>
               </div>
               <div class="ff" id="e-autosuspend-field" style="display:none">
-                <label>Auto-Suspend on Overdue</label>
+                <label>Auto-Block on Overdue</label>
                 <select id="e-auto-suspend">
-                  <option value="1">ON — auto suspend after grace period</option>
-                  <option value="0">OFF — only remind, don't suspend</option>
+                  <option value="1">ON — auto block after grace period</option>
+                  <option value="0">OFF — only remind, don't block</option>
                 </select>
               </div>
               <div class="ff" id="e-nextbilldate-field" style="display:none">
@@ -4301,7 +4301,7 @@
                 <input id="e-next-bill-date" type="date" required />
               </div>
               <div class="ff" id="e-currentduedate-field" style="display:none">
-                <label>Reminder Date (Auto suspend if due pending)</label>
+                <label>Reminder Date (Auto block if due pending)</label>
                 <input id="e-current-due-date" type="date" required />
               </div>
               <div class="ff">
@@ -4558,7 +4558,7 @@
       <!-- SUSPEND MODAL -->
 <div class="modal-bg" id="m-suspend" style="display:none">
   <div class="modal" style="max-width:420px">
-    <div class="modal-title">Suspend Customer</div>
+    <div class="modal-title">Block Customer</div>
     <input type="hidden" id="sp-cust-id"/>
     <div class="ff" style="margin-bottom:14px">
       <label>Reason</label>
@@ -4576,7 +4576,7 @@
     <div class="errmsg" id="sp-err"></div>
     <div class="mactions">
       <button class="btn" onclick="closeM('m-suspend')">Cancel</button>
-      <button class="btn" style="background:var(--amber);border-color:var(--amber);color:#fff" id="sp-btn" onclick="submitSuspend()">Suspend</button>
+      <button class="btn" style="background:var(--amber);border-color:var(--amber);color:#fff" id="sp-btn" onclick="submitSuspend()">Block</button>
     </div>
   </div>
 </div>
@@ -4850,7 +4850,7 @@
           sent: "bok",
           skipped: "bwarn",
         };
-        return '<span class="badge ' + (m[s] || "bgray") + '">' + (s === "disconnected" ? "inactive" : (s || "—")) + "</span>";
+        return '<span class="badge ' + (m[s] || "bgray") + '">' + ({ disconnected: "permanently disconnected", suspended: "blocked" }[s] || s || "—") + "</span>";
       }
       function mbadge(m) {
         if (m === "razorpay") return '<span class="badge binfo">Razorpay</span>';
@@ -4861,7 +4861,7 @@
       function abadge(a) {
         if (a === "jaze_renew") return '<span class="badge bok">Jaze Renewal</span>';
         if (a === "manual") return '<span class="badge bgray">Manual</span>';
-        if (a === "suspend") return '<span class="badge bwarn">⏸ Suspend</span>';
+        if (a === "suspend") return '<span class="badge bwarn">⏸ Block</span>';
         if (a === "reactivate") return '<span class="badge bok">▶ Reactivate</span>';
         if (a === "expiry") return '<span class="badge binfo">🔄 Expiry sync</span>';
         if (a === "update") return '<span class="badge binfo">NetAdmin Renewal</span>';
@@ -5174,7 +5174,7 @@
         }
         if (c.billing_type === "postpaid") {
           if (realSt(c) === "suspended") items.push(["play", "Reactivate", function () { openReactivateModal(id); }, "var(--green)"]);
-          else items.push(["pause", "Suspend", function () { openSuspendModal(id); }, "var(--amber)"]);
+          else items.push(["pause", "Block", function () { openSuspendModal(id); }, "var(--amber)"]);
         }
         items.push(["trash", "Delete customer", function () { deleteCustomer(id, c.name); }, "var(--red)"]);
         const m = document.createElement("div");
@@ -5218,7 +5218,7 @@
           const postpaidBtn = c.billing_type === 'postpaid'
             ? (realSt(c) === 'suspended'
                 ? '<button class="btn bsm" style="background:var(--green-l);border-color:rgba(5,150,105,0.2);color:var(--green);font-size:11px" onclick="openReactivateModal(' + c.id + ')" title="Reactivate">▶️</button>'
-                : '<button class="btn bsm" style="background:var(--amber-l);border-color:rgba(217,119,6,0.2);color:var(--amber);font-size:11px" onclick="openSuspendModal(' + c.id + ')" title="Suspend">⏸️</button>')
+                : '<button class="btn bsm" style="background:var(--amber-l);border-color:rgba(217,119,6,0.2);color:var(--amber);font-size:11px" onclick="openSuspendModal(' + c.id + ')" title="Block">⏸️</button>')
             : '';
 
           const generateBillBtn = '<button class="btn bsm bpurple-btn" onclick="generateBillNow(' + c.id + ',' + "'" + n + "'" + ')" title="Generate Bill Now" style="font-size:11px">🧾</button>';
@@ -5561,7 +5561,7 @@
             });
           });
 
-          const ACT = { suspend: "Suspended on router", reactivate: "Re-enabled on router", expiry: "Expiry synced to router" };
+          const ACT = { suspend: "Block on router", reactivate: "Re-enabled on router", expiry: "Expiry synced to router" };
           ((ar && ar.data && ar.data.activations) || []).forEach((a) => {
             const st = a.status === "confirmed" ? "done" : a.status === "failed" ? "FAILED" : a.status;
             items.push({
@@ -8762,7 +8762,7 @@ async function loadWaMultiList() {
 
 let waMultiChip = 'all';
 let _waShown = [];
-const WA_CHIPS = { all: 'All', active: 'Active', expired: 'Expired', suspended: 'Suspended', due: 'Balance due', exp3: 'Expiring in 3 days', exp7: 'Expiring in 7 days' };
+const WA_CHIPS = { all: 'All', active: 'Active', expired: 'Expired', suspended: 'Blocked', due: 'Balance due', exp3: 'Expiring in 3 days', exp7: 'Expiring in 7 days' };
 
 function _waPlusDays(n) {
   const d = new Date();
@@ -8833,7 +8833,7 @@ function renderWaMultiList() {
       '<span style="display:block;font-family:var(--mono);font-size:12px;color:var(--txt3);margin-top:2px">' + esc(c.phone || '') + '</span></span>' +
       '<span>' + expHtml + '</span>' +
       '<span>' + dueHtml + '</span>' +
-      '<span><span class="badge ' + stCls + '" style="font-size:11px;padding:2px 8px">' + st + '</span></span>' +
+      '<span><span class="badge ' + stCls + '" style="font-size:11px;padding:2px 8px">' + ({ disconnected: "permanently disconnected", suspended: "blocked" }[st] || st) + '</span></span>' +
       '<span>' + billing + '</span></label>';
   }).join('');
 
@@ -9215,16 +9215,16 @@ async function submitSuspend() {
     reason = $('sp-other-text').value.trim();
     if (!reason) { showErr(err, 'Please enter a reason'); return; }
   }
-  btn.disabled = true; btn.textContent = 'Suspending...';
+  btn.disabled = true; btn.textContent = 'Blocking...';
   try {
     const r = await apiFetch('POST', '/api/admin/postpaid/suspend', { customer_id: custId, reason });
     if (r.success) {
-      toast('Customer suspended');
+      toast('Customer blocked');
       closeM('m-suspend');
       loadCustomers();
     } else showErr(err, r.error || 'Failed');
   } catch(e) { showErr(err, 'Network error'); }
-  finally { btn.disabled = false; btn.textContent = 'Suspend'; }
+  finally { btn.disabled = false; btn.textContent = 'Block'; }
 }
 
 // ── Reactivate modal ─────────────────────────────────────────
