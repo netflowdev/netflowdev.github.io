@@ -262,6 +262,17 @@ section{padding:100px 5%;}
 .fi-amber{background:rgba(245,158,11,.15);}
 .fi-pink{background:rgba(236,72,153,.15);}
 .fi-red{background:rgba(239,68,68,.15);}
+.services-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+.service-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;display:flex;flex-direction:column;transition:border-color .2s,transform .2s;}
+.service-card:hover{border-color:var(--accent);transform:translateY(-4px);}
+.service-card .feature-icon{margin-bottom:16px;}
+.service-title{font-size:20px;font-weight:700;margin-bottom:8px;}
+.service-desc{font-size:14px;color:var(--muted);line-height:1.7;}
+.service-app{margin-top:16px;font-size:13px;color:var(--muted);}
+.service-app strong{color:var(--text);}
+.service-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:22px;}
+.service-actions .btn{padding:9px 16px;font-size:13px;}
+@media(max-width:900px){.services-grid{grid-template-columns:1fr;}}
 .feature-title{font-size:18px;font-weight:600;margin-bottom:8px;}
 .feature-desc{font-size:14px;color:var(--muted);line-height:1.6;}
 
@@ -583,6 +594,53 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
   </div>
 </div>
 
+<!-- SERVICES -->
+<section id="services" style="background:var(--surface);border-top:1px solid var(--border);">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-label">Our Services</div>
+      <h2 class="section-title">One platform. Web portals and Android apps.</h2>
+      <div class="section-sub">Everything your ISP or cable business needs, on the web and on Android.</div>
+    </div>
+    <div class="services-grid">
+
+      <div class="service-card">
+        <div class="feature-icon fi-purple">📊</div>
+        <div class="service-title">NetAdmin: Admin Panel</div>
+        <div class="service-desc">Manage customers, plans, billing, payments, WhatsApp reminders and ISP server activation from one dashboard.</div>
+        <div class="service-app">📱 Android app: <strong>NetFlow Admin</strong></div>
+        <div class="service-actions">
+          <a href="https://netflowapp.com/admin-panel.html" target="_blank" rel="noopener" class="btn btn-primary">Open Portal</a>
+          <a href="https://play.google.com/store/apps/details?id=com.netflow.admin" target="_blank" rel="noopener" class="btn btn-ghost">▶ Google Play</a>
+        </div>
+      </div>
+
+      <div class="service-card">
+        <div class="feature-icon fi-green">📱</div>
+        <div class="service-title">Customer Portal &amp; MyWiFi App</div>
+        <div class="service-desc">Your customers check their plan and expiry, recharge online, view history and change their WiFi password, under your ISP brand.</div>
+        <div class="service-app">📱 Android app: <strong>NetFlow MyWiFi</strong></div>
+        <div class="service-actions">
+          <a href="https://netflowapp.com/customer-portal.html" target="_blank" rel="noopener" class="btn btn-primary">Open Portal</a>
+          <a href="https://apkpure.com/p/com.netflow.mywifi" target="_blank" rel="noopener" class="btn btn-ghost">⬇ Download App</a>
+        </div>
+      </div>
+
+      <div class="service-card">
+        <div class="feature-icon fi-cyan">📺</div>
+        <div class="service-title">NetFlow IPTV</div>
+        <div class="service-desc">Manage IPTV lines, devices and renewals for your subscribers with a dedicated IPTV portal and app.</div>
+        <div class="service-app">📱 Android app: <strong>NetFlow IPTV</strong></div>
+        <div class="service-actions">
+          <a href="https://netflowapp.com/iptv-portal.html" target="_blank" rel="noopener" class="btn btn-primary">Open Portal</a>
+          <a href="https://play.google.com/store/apps/details?id=com.netflow.iptv" target="_blank" rel="noopener" class="btn btn-ghost">▶ Google Play</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
 <!-- FEATURES -->
 <section id="features">
   <div class="section-inner">
@@ -820,7 +878,7 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
         <div class="footer-desc">Complete billing and management platform for Indian Service Providers and Local Cable Operators. Automate billing, manage customers, and grow your network.<br><br><strong>Products:</strong> NetAdmin (Admin Panel) · NetFlow MyWiFi (Customer App) · White-label App</div>
         <div class="footer-badges"><div class="footer-badge">Jaze</div><div class="footer-badge">NetAdmin</div><div class="footer-badge">Easebuzz</div><div class="footer-badge">WhatsApp</div></div>
       </div>
-      <div class="footer-col"><h4>Product</h4><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a href="https://netflowapp.com/admin-panel.html" target="_blank" rel="noopener">Admin Login</a><a href="https://netflowapp.com/iptv-portal.html" target="_blank" rel="noopener">IPTV Login</a><a href="https://netflowapp.com/customer-portal.html" target="_blank" rel="noopener">Customer Login</a><a href="https://apkpure.com/p/com.netflow.mywifi" target="_blank">Download Customer App</a></div>
+      <div class="footer-col"><h4>Product</h4><a href="#services">Services</a><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a href="https://netflowapp.com/admin-panel.html" target="_blank" rel="noopener">Admin Login</a><a href="https://netflowapp.com/iptv-portal.html" target="_blank" rel="noopener">IPTV Login</a><a href="https://netflowapp.com/customer-portal.html" target="_blank" rel="noopener">Customer Login</a><a href="https://apkpure.com/p/com.netflow.mywifi" target="_blank">Download Customer App</a></div>
       <div class="footer-col"><h4>Integrations</h4><a href="#">Jaze Server</a><a href="#">NetAdmin / Mikrotik</a><a href="#">Easebuzz</a><a href="#">WhatsApp Business API</a><a href="https://apkpure.com/p/com.netflow.mywifi" target="_blank">Android App</a></div>
       <div class="footer-col"><h4>Company</h4><a href="#about">About Us</a><a href="#contact">Contact Us</a><a onclick="openModal('modal-privacy')">Privacy Policy</a><a onclick="openModal('modal-terms')">Terms &amp; Conditions</a><a onclick="openModal('modal-refund')">Refund Policy</a></div>
     </div>
