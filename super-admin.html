@@ -75,6 +75,10 @@ tr:hover td{background:rgba(124,109,250,.04);}
 .bsm{padding:4px 10px;font-size:11px;}
 .bedit{background:rgba(214,148,20,.08);border-color:var(--warn);color:var(--warn);}
 .bedit:hover{background:var(--warn);color:#000;}
+.bdel{background:rgba(230,57,88,.08);border-color:var(--danger);color:var(--danger);}
+.bdel:hover{background:var(--danger);color:#fff;}
+.bok2{background:rgba(0,168,131,.08);border-color:var(--accent2);color:var(--accent2);}
+.bok2:hover{background:var(--accent2);color:#fff;}
 .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap;}
 .sbox{padding:8px 14px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font);font-size:13px;outline:none;width:240px;transition:border .15s;}
 .sbox:focus{border-color:var(--accent);}
@@ -890,8 +894,8 @@ async function loadFranchises(){
         '<td>'+configured(f.mikrotik_api_key)+'</td>'+
         '<td style="font-family:var(--mono)">'+cnt+'</td>'+
         '<td>'+waBadge+'</td>'+
-        '<td>'+sbadge(f.is_active?'active':'inactive')+'</td>'+
-        '<td style="padding-right:16px"><div class="abtns"><button class="btn bsm bedit" onclick="openEditFranchise('+f.id+')">✏ Edit</button></div></td>'+
+        '<td>'+(f.approval_status==='pending'?'<span class="badge bwarn">⏳ Pending</span>':sbadge(f.is_active?'active':'inactive'))+'</td>'+
+        '<td style="padding-right:16px"><div class="abtns"><button class="btn bsm bedit" onclick="openEditFranchise('+f.id+')">✏ Edit</button>'+(f.approval_status==='pending'?'<button class="btn bsm bok2" onclick="approveFranchise('+f.id+')">✓ Approve</button>':'')+'<button class="btn bsm bdel" onclick="deleteFranchise('+f.id+')">🗑 Delete</button></div></td>'+
         '</tr>';
     }).join('');
   }catch(e){console.error(e);}
@@ -991,6 +995,37 @@ async function openEditFranchise(id){
   }catch(e){ $('f-iptv-url-display').value=''; }
 
   $('m-franchise').style.display='flex';
+}
+
+async function approveFranchise(id){
+  if(!confirm('Approve this franchise? They will be able to log in.'))return;
+  try{
+    const r=await apiFetch('POST','/api/super/franchises/'+id+'/approve');
+    if(r.success){toast('Franchise approved');loadFranchises();}
+    else toast(r.error||'Failed','err');
+  }catch(e){toast('Network error','err');}
+}
+
+async function deleteFranchise(id){
+  const f=franchisesCache.find(x=>x.id===id);
+  if(!f){toast('Franchise not found','err');return;}
+  const n=f.customer_count||0;
+  let typed;
+  if(n===0){
+    if(!confirm('Delete "'+f.name+'" and its admin logins? This cannot be undone.'))return;
+    typed=f.name;
+  }else{
+    typed=prompt('PERMANENT DELETE: "'+f.name+'" with '+n+' customers, all admin logins, payments, billing history, notifications and plans.\n\nThis cannot be undone. Type the franchise name to confirm:');
+    if(typed===null)return;
+  }
+  try{
+    let r=await apiFetch('DELETE','/api/super/franchises/'+id,{confirm_name:typed.trim()});
+    if(!r.success && (r.error||'').includes('paid platform orders') &&
+       confirm('This franchise has PAID platform orders (your revenue records). Deleting will erase those records too.\n\nDelete anyway?'))
+      r=await apiFetch('DELETE','/api/super/franchises/'+id,{confirm_name:typed.trim(),force:true});
+    if(r.success){toast(r.data?.message||'Deleted');loadFranchises();}
+    else toast(r.error||'Failed','err');
+  }catch(e){toast('Network error','err');}
 }
 
 async function submitFranchise(){
