@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Customer Portal</title>
+<title>NetFlow MyWiFi – Internet Bill Payment Portal</title>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <style>
@@ -554,7 +554,7 @@
   <div class="login-box">
     <div class="login-logo">
       <div class="login-logo-icon">📡</div>
-      <div class="login-logo-text" id="login-brand-text">Net<span>Flow</span></div>
+      <div class="login-logo-text" id="login-brand-text">NetFlow<span> MyWiFi</span></div>
     </div>
     <div class="login-merchant-name" id="login-merchant-name">Loading provider info…</div>
 
@@ -594,7 +594,7 @@
     <div class="nav-brand">
       <div class="nav-brand-main">
         <div class="nav-brand-dot"></div>
-        <span id="nav-brand-name">NetFlow</span>
+        <span id="nav-brand-name">NetFlow MyWiFi</span>
       </div>
       <div class="nav-merchant-sub" id="nav-merchant-sub"></div>
     </div>
@@ -704,6 +704,7 @@
 //  CONFIG
 // ══════════════════════════════════════
 const BASE = 'https://isp-billing-api.netflowcloud.workers.dev';
+const DEFAULT_BADGE = 'Internet bill payments · by NetFlow Cloud';
 
 // ══════════════════════════════════════
 //  STATE
@@ -719,10 +720,29 @@ let merchantInfo = null;
 //  INIT
 // ══════════════════════════════════════
 window.onload = () => {
-  if (token) showApp();
+  if (token) showApp(); else loadFranchiseFromUrl();
   document.getElementById('login-password').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
   document.getElementById('login-phone').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('login-password').focus(); });
 };
+
+
+
+// Brands login page + policy pages from ?f=franchise-slug (login is NOT tied to it)
+async function loadFranchiseFromUrl() {
+  const slug = (new URLSearchParams(location.search).get('f') || '').trim().toLowerCase();
+  const badge = document.getElementById('login-merchant-name');
+  if (!slug) { if (badge) badge.textContent = DEFAULT_BADGE; return; }
+  try {
+    const data = await api('/api/public/franchise/' + encodeURIComponent(slug));
+    if (!data.success || !data.data) throw new Error('not found');
+    merchantInfo = data.data;
+    applyMerchantBranding();
+    document.title = (merchantInfo.name || 'Customer') + ' – Customer Portal';
+  } catch (e) {
+    if (badge) badge.textContent = DEFAULT_BADGE;
+  }
+}
+
 
 // ══════════════════════════════════════
 //  API HELPER
@@ -772,7 +792,7 @@ function applyMerchantBranding() {
       badge.textContent = name + (city ? ` · ${city}` : '');
       badge.classList.add('loaded');
     } else {
-      badge.textContent = 'Powered by NetFlow';
+      badge.textContent = DEFAULT_BADGE;
     }
   }
 
@@ -871,6 +891,7 @@ function logout() {
   document.getElementById('login-merchant-name').textContent = 'Loading provider info…';
   document.getElementById('login-merchant-name').classList.remove('loaded');
   switchTab('home');
+  loadFranchiseFromUrl();
 }
 
 // ══════════════════════════════════════
