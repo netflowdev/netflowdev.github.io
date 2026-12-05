@@ -2497,6 +2497,21 @@
               </div>
             </div>
             <div style="display:flex;gap:10px;align-items:center">
+              <div
+                class="jz-card"
+                title="Jaze top-up balance"
+                style="display:none;align-items:center;gap:8px;padding:5px 6px 5px 12px;border:1px solid rgba(0,0,0,0.1);border-radius:10px;font-size:13px"
+              >
+                <span style="color:var(--txt2);font-size:10px;letter-spacing:0.08em;font-weight:700">JAZE Wallet</span>
+                <b class="jz-bal" style="color:var(--blue)">—</b>
+                <button
+                  class="jz-refresh"
+                  type="button"
+                  onclick="loadJazeBalance(true)"
+                  title="Refresh Jaze balance"
+                  style="border:0;background:transparent;cursor:pointer;font-size:17px;line-height:1;padding:2px 6px;color:var(--txt2)"
+                >⟳</button>
+              </div>
               <button
                 class="btn bpri"
                 id="dash-renew-btn"
@@ -2664,7 +2679,24 @@
               <div class="pg-title">Customers</div>
               <div class="pg-sub">manage subscribers</div>
             </div>
-            <button class="btn bpri" onclick="openAdd()">+ Add Customer</button>
+            <div style="display:flex;gap:10px;align-items:center">
+              <div
+                class="jz-card"
+                title="Jaze top-up balance"
+                style="display:none;align-items:center;gap:8px;padding:5px 6px 5px 12px;border:1px solid rgba(0,0,0,0.1);border-radius:10px;font-size:13px"
+              >
+                <span style="color:var(--txt2);font-size:10px;letter-spacing:0.08em;font-weight:700">JAZE Wallet</span>
+                <b class="jz-bal" style="color:var(--blue)">—</b>
+                <button
+                  class="jz-refresh"
+                  type="button"
+                  onclick="loadJazeBalance(true)"
+                  title="Refresh Jaze balance"
+                  style="border:0;background:transparent;cursor:pointer;font-size:17px;line-height:1;padding:2px 6px;color:var(--txt2)"
+                >⟳</button>
+              </div>
+              <button class="btn bpri" onclick="openAdd()">+ Add Customer</button>
+            </div>
           </div>
           <div class="content">
             <div class="toolbar">
@@ -4878,6 +4910,7 @@
       function doLogout() {
         localStorage.removeItem("ngn_token");
         localStorage.removeItem("ngn_user");
+        localStorage.removeItem("ngn_jaze_bal");
         try { sessionStorage.removeItem("sub_lock_dismissed"); } catch (e) {}
         $("app-shell").style.display = "none";
         $("login-page").style.display = "flex";
@@ -4904,6 +4937,7 @@
           if (r.success) {
             localStorage.setItem("ngn_token", r.data.token);
             localStorage.setItem("ngn_user", JSON.stringify(r.data.admin));
+            localStorage.removeItem("ngn_jaze_bal");
             startApp();
             initVoiceAfterLogin();
           } else {
@@ -4964,7 +4998,7 @@
           if (nav) nav.classList.toggle("active", p === name);
         });
         if (name === "dashboard") loadDash();
-        if (name === "customers") loadCustomers();
+        if (name === "customers") { loadCustomers(); loadJazeBalance(); }
         if (name === "activations") loadActivations();
         if (name === "payments") loadPayments();
         if (name === "settlements") loadSettlements();
@@ -5008,8 +5042,57 @@
         }
       }
 
+
+      async function loadJazeBalance(force) {
+        const cards = document.querySelectorAll(".jz-card");
+        if (!cards.length) return;
+        const KEY = "ngn_jaze_bal";
+        const btns = document.querySelectorAll(".jz-refresh");
+        const p2 = function (n) { return String(n).padStart(2, "0"); };
+        const setCards = function (fn) { cards.forEach(function (card) { fn(card, card.querySelector(".jz-bal")); }); };
+        const show = function (c) {
+          const d = new Date(c.at);
+          setCards(function (card, v) {
+            card.style.display = "flex";
+            v.style.color = "var(--blue)";
+            v.textContent = "₹" + Number(c.balance).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            card.title = "Jaze top-up · updated " + p2(d.getHours()) + ":" + p2(d.getMinutes()) + " " +
+              p2(d.getDate()) + "-" + p2(d.getMonth() + 1) + "-" + d.getFullYear() + " · tap ⟳ to refresh";
+          });
+        };
+        // Page refresh: show the saved value, no request to Jaze or the Worker
+        if (!force) {
+          try {
+            const c = JSON.parse(localStorage.getItem(KEY) || "null");
+            if (c && c.balance !== undefined) { show(c); return; }
+          } catch (e) {}
+        }
+        btns.forEach(function (b) { b.disabled = true; b.textContent = "…"; });
+        try {
+          const r = await apiFetch("GET", "/api/admin/jaze-topup-balance");
+          if (!r.success || !r.data || !r.data.configured) { setCards(function (card) { card.style.display = "none"; }); return; }
+          if (r.data.error) {
+            setCards(function (card, v) {
+              card.style.display = "flex";
+              v.textContent = "Unavailable";
+              v.style.color = "var(--red)";
+              card.title = "Jaze: " + r.data.error + " · tap ⟳ to retry";
+            });
+            return;
+          }
+          const c = { balance: r.data.balance, at: Date.now() };
+          try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {}
+          show(c);
+        } catch (e) {
+          setCards(function (card) { card.style.display = "none"; });
+        } finally {
+          btns.forEach(function (b) { b.disabled = false; b.textContent = "⟳"; });
+        }
+      }
+
       async function loadDash() {
         loadSystemStatus();
+        loadJazeBalance();
         try {
           const [cr, ar, pr] = await Promise.all([
             apiFetch("GET", "/api/admin/customers?page=1&limit=9999"),
@@ -6083,7 +6166,7 @@
                 "</td><td>" +
                 abadge(a.action) +
                 '</td><td style="color:var(--txt2);font-size:12px">' +
-                (a.mikrotik_profile && a.mikrotik_profile !== "jaze" ? a.mikrotik_profile : (a.plan_name || "—")) +
+                esc(a.mikrotik_profile && a.mikrotik_profile !== "jaze" ? a.mikrotik_profile : (a.plan_name || "—")) +
                 '</td><td style="font-family:var(--mono);font-size:12px;color:var(--txt)">' +
                 fmtDate(a.expiry_date) +
                 "</td><td>" +
@@ -7454,7 +7537,16 @@
                 m = p.payment_method || "online";
               toast("💰 ₹" + a + " from " + n + "!");
               const fn = VM[voiceLang] || VM["en-IN"];
-              if (!bgSpeaks()) speak(fn(a, n, m));
+              // In the app the push announces it; the panel speaks only if the push has not (first claim wins)
+              let say = true;
+              if (bgSpeaks()) {
+                if (typeof NetflowApp.claimAnnounce === "function") {
+                  try { say = NetflowApp.claimAnnounce(String(p.id)); } catch (e) { say = true; }
+                } else {
+                  say = false;   // older app build: its background service speaks
+                }
+              }
+              if (say) speak(fn(a, n, m));
               if ($("page-payments").style.display !== "none") loadPayments();
               await new Promise((r) => setTimeout(r, 4000));
             }
