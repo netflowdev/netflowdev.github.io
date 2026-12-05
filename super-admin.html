@@ -488,6 +488,7 @@ tr:hover td{background:rgba(124,109,250,.04);}
       <div class="ff"><label>Email</label><input id="f-email" type="email" placeholder="owner@franchise.com"/></div>
       <div class="ff"><label>City</label><input id="f-city" placeholder="City name"/></div>
       <div class="ff"><label>State</label><input id="f-state" placeholder="State name"/></div>
+      <div class="ff"><label>Portal Link Name</label><input id="f-slug" placeholder="auto-generated if empty (e.g. sharma-broadband)"/></div>
       <div class="ff"><label>Franchise Type</label>
         <select id="f-type">
           <option value="full">Full ISP (broadband + everything)</option>
@@ -908,7 +909,7 @@ function updateGWFields(){
 
 function openAddFranchise(){
   $('f-modal-title').textContent='Add New Franchise';$('f-id').value='';
-  ['f-name','f-owner','f-phone','f-email','f-city','f-state',
+  ['f-name','f-owner','f-phone','f-email','f-city','f-state','f-slug',
    'f-jaze-url','f-jaze-user','f-jaze-key','f-mk-key',
    'f-tr069-url','f-ssid-prefix',
    'f-ebz-key','f-ebz-salt','f-wa-owner-number','f-wa-phone-id','f-wa-token'
@@ -946,7 +947,7 @@ async function openEditFranchise(id){
   $('f-modal-title').textContent='Edit — '+f.name;$('f-id').value=f.id;
   $('f-name').value=f.name||'';$('f-owner').value=f.owner_name||'';
   $('f-phone').value=f.phone||'';$('f-email').value=f.email||'';
-  $('f-city').value=f.city||'';$('f-state').value=f.state||'';
+  $('f-city').value=f.city||'';$('f-state').value=f.state||'';$('f-slug').value=f.slug||'';
   $('f-gateway').value=f.payment_gateway||'easebuzz';
   $('f-ebz-key').value=f.easebuzz_key||'';
   $('f-ebz-salt').value=f.easebuzz_salt||'';
@@ -1035,6 +1036,7 @@ async function submitFranchise(){
     name:$('f-name').value.trim(),owner_name:$('f-owner').value.trim(),
     phone:$('f-phone').value.trim(),email:$('f-email').value.trim(),
     city:$('f-city').value.trim(),state:$('f-state').value.trim(),
+    slug:$('f-slug').value.trim().toLowerCase(),
     franchise_type:$('f-type').value,
     payment_gateway:$('f-gateway').value,
     easebuzz_key:$('f-ebz-key').value.trim(),
