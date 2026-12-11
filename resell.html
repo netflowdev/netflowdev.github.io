@@ -192,15 +192,15 @@
         Authorized NetFlow Cloud partner
       </span>
       <h1 id="hero-name">&nbsp;</h1>
-      <p id="hero-sub">Routers, ONUs, cables, billing software, websites, hosting and domains.</p>
+      <p id="hero-sub">Domains, hosting, websites, billing software, routers and cables.</p>
     </div>
   </section>
 
   <nav class="secnav" id="secnav" aria-label="Store sections" hidden>
     <div class="wrap">
-      <a href="#hardware">Routers &amp; cables</a>
+      <a href="#web">Domains, hosting &amp; websites</a>
       <a href="#software">Software</a>
-      <a href="#web">Websites, hosting &amp; domains</a>
+      <a href="#hardware">Routers &amp; cables</a>
     </div>
   </nav>
 
@@ -257,9 +257,9 @@ const RESERVED_SUBDOMAINS = ['www', 'store', 'app', 'api', 'admin'];
 //  Prices marked (sample) are placeholders: set your real ones.
 // ══════════════════════════════════════
 const SECTIONS = [
-  { id: 'hardware', title: 'Routers & cables', note: 'Network hardware for homes, shops and offices.' },
-  { id: 'software', title: 'Software', note: 'Billing and management software for internet providers.' },
-  { id: 'web', title: 'Websites, hosting & domains', note: 'Get your business online, and keep it online.' }
+  { id: 'web', title: 'Domains, hosting & websites', note: 'Get your business online, and keep it online.' },
+  { id: 'software', title: 'Software', note: 'Billing and management software from NetFlow Cloud.' },
+  { id: 'hardware', title: 'Routers & cables', note: 'Network hardware for homes, shops and offices.' }
 ];
 
 const PRODUCTS = [
@@ -284,14 +284,11 @@ const PRODUCTS = [
     price: 120, unit: 'each' },                        // (sample)
 
   // ── Software ──
-  { id: 'netflow-billing', section: 'software', icon: 'app', name: 'NetFlow Cloud for ISPs',
+  { id: 'netflow-billing', section: 'software', icon: 'app', name: 'NetFlow Cloud billing software',
     specs: [['Covers', 'Billing and renewals'], ['Includes', 'Customer portal'], ['Payments', 'Online and cash']],
     price: null, unit: '' },
 
-  // ── Websites, hosting, domains ──
-  { id: 'website-biz', section: 'web', icon: 'globe', name: 'Business website design',
-    specs: [['Pages', 'Up to 5'], ['Works on', 'Mobile and desktop'], ['Includes', 'Contact form']],
-    price: null, unit: '' },
+  // ── Domains, hosting, websites ──
   { id: 'domain-com', section: 'web', icon: 'domain', name: '.com domain',
     specs: [['Term', '1 year'], ['Includes', 'WHOIS privacy']],
     price: 999, unit: 'year' },
@@ -304,6 +301,9 @@ const PRODUCTS = [
   { id: 'host-pro', section: 'web', icon: 'server', name: 'Hosting: Business Pro',
     specs: [['Websites', '2'], ['Storage', '50 GB SSD'], ['Email', 'Unlimited']],
     price: 1199, unit: 'month' },
+  { id: 'website-biz', section: 'web', icon: 'globe', name: 'Business website design',
+    specs: [['Pages', 'Up to 5'], ['Works on', 'Mobile and desktop'], ['Includes', 'Contact form']],
+    price: null, unit: '' },
   { id: 'gateway-setup', section: 'web', icon: 'card', name: 'Payment gateway setup',
     specs: [['Accepts', 'UPI, cards, netbanking'], ['Includes', 'Website integration']],
     price: null, unit: '' }
@@ -402,7 +402,7 @@ function applyBranding() {
   $('tb-sub').textContent = place;
   $('hero-name').textContent = name;
   $('plate').hidden = false;
-  $('hero-sub').textContent = name + ' is an authorized partner of NetFlow Cloud. Routers, ONUs, cables, billing software, websites, hosting and domains.';
+  $('hero-sub').textContent = name + ' is an authorized partner of NetFlow Cloud. Domains, hosting, websites, billing software, routers and cables.';
   $('secnav').hidden = false;
   $('cart-open').hidden = false;
   if (isp.phone) {
@@ -430,12 +430,12 @@ function placeOf() { return [isp.city, isp.state].filter(Boolean).join(', '); }
 
 const POLICIES = {
   about: { title: 'About Us', body: () => `
-    <p>${esc(isp.name)} is an internet service provider based in ${esc(placeOf() || 'India')}. We are an authorized partner of NetFlow Cloud, an internet billing and management platform used by internet providers across India.</p>
+    <p>${esc(isp.name)} is a web services and technology business based in ${esc(placeOf() || 'India')}. We are an authorized partner of NetFlow Cloud, a cloud billing and management platform.</p>
     <h2>What we offer</h2>
-    ${ul(['Network hardware: WiFi routers, GPON ONUs, LAN and fibre cables, connectors',
-          'NetFlow Cloud billing software for internet providers',
-          'Website design, hosting, and domain registration and renewal',
-          'Payment gateway setup for businesses'])}
+    ${ul(['Domain registration and renewal, and web hosting',
+          'Website design and payment gateway setup for businesses',
+          'NetFlow Cloud billing and management software',
+          'Network hardware: WiFi routers, GPON ONUs, LAN and fibre cables, connectors'])}
     <h2>How ordering works</h2>
     <p>Choose items in the store and send your order on WhatsApp. We confirm price, stock and delivery with you before any payment is taken.</p>` },
 
@@ -456,13 +456,13 @@ const POLICIES = {
     <p>Sending an order on WhatsApp is a request to buy. An order is confirmed only after we confirm price, stock and delivery with you. Items marked "Ask for price" are quoted individually.</p>
     <h2>Prices and payment</h2>
     <p>Prices are in Indian rupees. Any taxes or delivery charges are stated in the quote we send you. Payment is collected after the order is confirmed, by UPI, bank transfer or a payment link sent to you. No payment is taken on the store page itself.</p>
+    <h2>Domains, hosting, websites and software</h2>
+    ${ul(['Domains are registered in your name through the domain registry. Registration and renewal follow the registry\'s rules.',
+          'Hosting and software plans are billed in advance for the period you choose and renew only when you agree to renew.',
+          'Website design work follows the scope and timeline agreed with you in writing or on WhatsApp.',
+          'NetFlow Cloud software is provided by NetFlow Cloud under its own terms of use, and we act as its authorized partner.'])}
     <h2>Hardware</h2>
     <p>Routers, ONUs and cables carry the manufacturer's warranty. Warranty claims are handled as per the manufacturer's terms, and we help you raise them.</p>
-    <h2>Software, websites, hosting and domains</h2>
-    ${ul(['NetFlow Cloud software is provided by NetFlow Cloud under its own terms of use, and we act as its authorized partner.',
-          'Hosting and software plans are billed in advance for the period you choose and renew only when you agree to renew.',
-          'Domains are registered in your name through the domain registry. Registration and renewal follow the registry\'s rules.',
-          'Website design work follows the scope and timeline agreed with you in writing or on WhatsApp.'])}
     <h2>Your responsibilities</h2>
     <p>Give us correct name, mobile number, address and details for domains or websites. We are not responsible for delays or errors caused by wrong details.</p>
     <h2>Liability</h2>
@@ -486,26 +486,26 @@ const POLICIES = {
   refund: { title: 'Refund & Cancellation', body: () => `
     <h2>Cancelling an order</h2>
     <p>You can cancel an order for free before it is dispatched or before work on it has started. Contact us on WhatsApp with your order details.</p>
+    <h2>Domains</h2>
+    <p>Domain registrations and renewals cannot be cancelled or refunded once they are processed, because registries do not allow it.</p>
+    <h2>Hosting, websites and software</h2>
+    ${ul(['Cancelled before work or setup starts: full refund.',
+          'Cancelled after work has started: refund of the unused part, after deducting work already done.',
+          'Hosting and software plans are not refunded for a period that has already started.'])}
     <h2>Hardware</h2>
     ${ul(['If an item arrives damaged or defective, tell us within ' + POLICY_CFG.returnDays + ' days of delivery with photos. We will replace it or refund you.',
           'Items that have been installed or used are not returnable unless they are defective.',
           'After that period, defects are handled under the manufacturer\'s warranty.'])}
-    <h2>Software, websites and hosting</h2>
-    ${ul(['Cancelled before work or setup starts: full refund.',
-          'Cancelled after work has started: refund of the unused part, after deducting work already done.',
-          'Hosting and software plans are not refunded for a period that has already started.'])}
-    <h2>Domains</h2>
-    <p>Domain registrations and renewals cannot be cancelled or refunded once they are processed, because registries do not allow it.</p>
     <h2>How refunds are paid</h2>
     <p>Approved refunds go back to the original payment method within ${esc(POLICY_CFG.refundTime)}.</p>` },
 
   shipping: { title: 'Shipping & Delivery', body: () => `
+    <h2>Domains, hosting, websites and software</h2>
+    ${ul(['Hosting and domains are set up after payment is received, and details are sent to you on WhatsApp or email.',
+          'Website design timelines are agreed with you before work begins.',
+          'Software setup starts after payment, and the start date is confirmed with you.'])}
     <h2>Hardware</h2>
     <p>Routers, ONUs and cables are delivered or installed within ${esc(POLICY_CFG.deliveryTime)} of order confirmation${placeOf() ? ' in and around ' + esc(placeOf()) : ''}. Delivery charges, if any, are told to you before you pay. For other locations we confirm shipping time and cost on WhatsApp.</p>
-    <h2>Services</h2>
-    ${ul(['Hosting and domains are set up after payment is received, and details are sent to you on WhatsApp or email.',
-          'Software setup starts after payment, and the start date is confirmed with you.',
-          'Website design timelines are agreed with you before work begins.'])}
     <h2>Delays</h2>
     <p>If an order is delayed for any reason, we will tell you on WhatsApp as soon as we know.</p>` }
 };
