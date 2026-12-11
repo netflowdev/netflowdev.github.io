@@ -145,7 +145,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#F5F3F2;min-height:1
         <span class="txn-val" id="txn-internal">—</span>
       </div>
       <div class="txn-row" id="txn-ref-row" style="display:none">
-        <span class="txn-label">Bank / Easebuzz Ref</span>
+        <span class="txn-label">Bank / Gateway Ref</span>
         <span class="txn-val" id="txn-ref">—</span>
       </div>
       <div class="txn-row" id="txn-expiry-row" style="display:none">
@@ -217,7 +217,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#F5F3F2;min-height:1
     </div>
 
     <button class="btn-pay" id="btn-pay" onclick="startPayment()">Pay Now →</button>
-    <div class="secure-note">🔒 Secured by Easebuzz · SSL Encrypted</div>
+    <div class="secure-note">🔒 Secure payment · SSL Encrypted</div>
   </div>
 </div>
 
@@ -379,10 +379,13 @@ async function loadLink() {
     linkData = data.data;
     applyBranding(linkData);
 
-    // Redirect wapas (Easebuzz se) ka case sabse pehle check karo
+    // Redirect from (Cashfree): first verify payment from
+    if (await checkCashfreeReturn()) return;
+
+    // Redirect from (Easebuzz) ka case sabse pehle check karo
     if (checkReturnFromPayment()) return;
 
-    // Backend ne live status decide kiya hai — usi ke hisaab se screen dikhao
+    // Backend chosse live status — shows screen according to this
     if (linkData.status === 'no_due') {
       const line = expiryLine(linkData);
       const el = document.getElementById('nodue-expiry');
@@ -441,6 +444,57 @@ async function loadLink() {
   }
 }
 
+function loadCashfreeSdk() {
+  return new Promise((resolve, reject) => {
+    if (window.Cashfree) return resolve();
+    const s = document.createElement('script');
+    s.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('Cashfree SDK failed to load'));
+    document.head.appendChild(s);
+  });
+}
+
+async function openCashfree(d) {
+  await loadCashfreeSdk();
+  const cf = Cashfree({ mode: d.env === 'production' ? 'production' : 'sandbox' });
+  // Full-page redirect: works with UPI apps on phones, returns to ?cf_order=...
+  cf.checkout({ paymentSessionId: d.payment_session_id, redirectTarget: '_self' });
+}
+
+// Customer is back from Cashfree (?cf_order=...): ask our server to verify with Cashfree
+async function checkCashfreeReturn() {
+  const params = new URLSearchParams(window.location.search);
+  const orderId = params.get('cf_order');
+  if (!orderId) return false;
+  show('loading');
+  let finalStatus = 'pending';
+  for (let i = 0; i < 4; i++) {
+    try {
+      const r = await fetch(`${BASE}/api/payments/cashfree-verify?order_id=${encodeURIComponent(orderId)}`);
+      const j = await r.json();
+      const d = j.data || {};
+      if (j.success && d.status === 'success') {
+        const q = new URLSearchParams({ token: getToken(), status: 'success', txnid: d.txnid || orderId });
+        ['ref', 'expiry', 'type', 'paid', 'remaining'].forEach(k => {
+          if (d[k] !== undefined && d[k] !== null) q.set(k, d[k]);
+        });
+        history.replaceState(null, '', location.pathname + '?' + q.toString());
+        return checkReturnFromPayment();
+      }
+      finalStatus = d.status || 'pending';
+      if (finalStatus === 'failure') break;
+    } catch (e) {}
+    await new Promise(res => setTimeout(res, 3000));
+  }
+  if (finalStatus === 'failure') {
+    showError('Payment not completed', 'Your payment was not completed. Please open your payment link again to retry.');
+  } else {
+    showError('Payment not confirmed yet', 'We could not confirm your payment yet. If money was deducted it will be updated automatically within a few minutes. Please do not pay again.');
+  }
+  return true;
+}
+
 async function startPayment() {
   if (!linkData) return;
   if (partialCfg && !validatePartial()) return;
@@ -467,6 +521,17 @@ async function startPayment() {
     }
 
     currentTxnId = data.data.txnid;
+
+    // Cashfree (Split / Embedded): open Cashfree checkout
+    if ((data.data.payment_gateway || '').startsWith('cashfree')) {
+      try { await openCashfree(data.data); }
+      catch (e) {
+        alert('Could not open the payment page. Please try again.');
+        btn.disabled = false;
+        btn.textContent = 'Pay Now →';
+      }
+      return;
+    }
 
     const ebzEnv = data.data.env || 'test';
     const accessKey = data.data.access_key;
