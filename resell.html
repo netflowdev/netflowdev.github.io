@@ -100,6 +100,27 @@
   footer { margin-top: 48px; padding: 24px 0 32px; border-top: 1px solid var(--line); color: var(--ink3); font-size: 13px; }
   footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 
+  /* ── Footer links and policy pages ── */
+  .ft-links { display: flex; flex-wrap: wrap; gap: 4px 18px; width: 100%; margin-bottom: 6px; }
+  .ft-links a { color: var(--ink2); text-decoration: none; font-size: 13px; }
+  .ft-links a:hover { color: var(--blue-dark); text-decoration: underline; }
+  .policy { max-width: 760px; padding: 36px 0 8px; }
+  .policy .back { display: inline-block; font-size: 14px; color: var(--blue-dark); text-decoration: none; margin-bottom: 18px; }
+  .policy .back:hover { text-decoration: underline; }
+  .policy h1 { font-family: 'Syne', sans-serif; font-weight: 800; font-size: clamp(1.7rem, 4vw, 2.4rem); letter-spacing: -0.01em; }
+  .policy .upd { color: var(--ink3); font-size: 13px; margin: 4px 0 22px; }
+  .policy h2 { font-family: 'Syne', sans-serif; font-size: 18px; margin: 26px 0 6px; }
+  .policy p, .policy li { color: var(--ink2); font-size: 15px; }
+  .policy p { margin-bottom: 8px; max-width: 70ch; }
+  .policy ul { padding-left: 20px; margin-bottom: 8px; max-width: 70ch; }
+  .policy li { margin-bottom: 4px; }
+  .policy a { color: var(--blue-dark); }
+  .facts { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 2px 16px; margin: 8px 0 14px; }
+  .facts div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .facts div:last-child { border-bottom: 0; }
+  .facts dt { color: var(--ink3); }
+  .facts dd { text-align: right; font-weight: 500; }
+
   /* ── Cart drawer ── */
   .scrim { position: fixed; inset: 0; background: rgba(15,27,45,.45); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 40; }
   .scrim.open { opacity: 1; pointer-events: auto; }
@@ -164,11 +185,11 @@
 </header>
 
 <main>
-  <section class="hero">
+  <section class="hero" id="hero">
     <div class="wrap">
       <span class="plate" id="plate" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-        Authorized reseller
+        Authorized NetFlow Cloud partner
       </span>
       <h1 id="hero-name">&nbsp;</h1>
       <p id="hero-sub">Routers, ONUs, cables, billing software, websites, hosting and domains.</p>
@@ -184,6 +205,7 @@
   </nav>
 
   <div class="wrap" id="catalog"></div>
+  <div class="wrap" id="policy-view" hidden></div>
 
   <div class="wrap">
     <div class="notice" id="notice" hidden>
@@ -195,8 +217,9 @@
 
 <footer>
   <div class="wrap">
+    <nav class="ft-links" id="ft-links" aria-label="Policies"></nav>
     <span id="ft-left"></span>
-    <span>Store by NetFlow Cloud</span>
+    <span>Authorized partner of NetFlow Cloud</span>
   </div>
 </footer>
 
@@ -366,7 +389,9 @@ async function init() {
     return;
   }
   applyBranding();
-  renderCatalog();
+  renderFooterLinks();
+  const pg = new URLSearchParams(location.search).get('page');
+  if (pg && POLICIES[pg]) renderPolicyPage(pg); else renderCatalog();
 }
 
 function applyBranding() {
@@ -377,12 +402,140 @@ function applyBranding() {
   $('tb-sub').textContent = place;
   $('hero-name').textContent = name;
   $('plate').hidden = false;
+  $('hero-sub').textContent = name + ' is an authorized partner of NetFlow Cloud. Routers, ONUs, cables, billing software, websites, hosting and domains.';
   $('secnav').hidden = false;
   $('cart-open').hidden = false;
   if (isp.phone) {
     const a = $('tb-call'); a.href = 'tel:' + isp.phone; a.textContent = 'Call ' + isp.phone; a.hidden = false;
   }
   $('ft-left').textContent = [name, place, isp.phone].filter(Boolean).join(' · ');
+}
+
+// ══════════════════════════════════════
+//  POLICY PAGES  — each one has its own link:  store.html?f=<slug>&page=terms
+//  Pages: about, contact, terms, privacy, refund, shipping
+//  Values marked (sample) are placeholders. Set them to what you really do,
+//  because the payment gateway reviewer compares these pages with your practice.
+// ══════════════════════════════════════
+const POLICY_CFG = {
+  updated: '11 December 2026',
+  returnDays: 7,                         // days to report a damaged or defective item (sample)
+  refundTime: '5 to 7 working days',     // refund to the original payment method (sample)
+  deliveryTime: '2 to 5 working days',   // hardware delivery or installation (sample)
+  supportHours: '10 AM to 7 PM, Monday to Saturday'   // (sample)
+};
+
+function ul(items) { return '<ul>' + items.map(i => '<li>' + i + '</li>').join('') + '</ul>'; }
+function placeOf() { return [isp.city, isp.state].filter(Boolean).join(', '); }
+
+const POLICIES = {
+  about: { title: 'About Us', body: () => `
+    <p>${esc(isp.name)} is an internet service provider based in ${esc(placeOf() || 'India')}. We are an authorized partner of NetFlow Cloud, an internet billing and management platform used by internet providers across India.</p>
+    <h2>What we offer</h2>
+    ${ul(['Network hardware: WiFi routers, GPON ONUs, LAN and fibre cables, connectors',
+          'NetFlow Cloud billing software for internet providers',
+          'Website design, hosting, and domain registration and renewal',
+          'Payment gateway setup for businesses'])}
+    <h2>How ordering works</h2>
+    <p>Choose items in the store and send your order on WhatsApp. We confirm price, stock and delivery with you before any payment is taken.</p>` },
+
+  contact: { title: 'Contact Us', body: () => `
+    <p>For orders, quotes and support, reach us using the details below.</p>
+    <dl class="facts">
+      <div><dt>Business name</dt><dd>${esc(isp.name)}</dd></div>
+      ${isp.owner ? `<div><dt>Contact person</dt><dd>${esc(isp.owner)}</dd></div>` : ''}
+      ${isp.phone ? `<div><dt>Phone and WhatsApp</dt><dd><a href="tel:${esc(isp.phone)}">${esc(isp.phone)}</a></dd></div>` : ''}
+      ${isp.email ? `<div><dt>Email</dt><dd><a href="mailto:${esc(isp.email)}">${esc(isp.email)}</a></dd></div>` : ''}
+      ${placeOf() ? `<div><dt>Location</dt><dd>${esc(placeOf())}</dd></div>` : ''}
+      <div><dt>Support hours</dt><dd>${esc(POLICY_CFG.supportHours)}</dd></div>
+    </dl>` },
+
+  terms: { title: 'Terms & Conditions', body: () => `
+    <p>These terms apply to every order placed through the ${esc(isp.name)} store. By placing an order you agree to them.</p>
+    <h2>Orders</h2>
+    <p>Sending an order on WhatsApp is a request to buy. An order is confirmed only after we confirm price, stock and delivery with you. Items marked "Ask for price" are quoted individually.</p>
+    <h2>Prices and payment</h2>
+    <p>Prices are in Indian rupees. Any taxes or delivery charges are stated in the quote we send you. Payment is collected after the order is confirmed, by UPI, bank transfer or a payment link sent to you. No payment is taken on the store page itself.</p>
+    <h2>Hardware</h2>
+    <p>Routers, ONUs and cables carry the manufacturer's warranty. Warranty claims are handled as per the manufacturer's terms, and we help you raise them.</p>
+    <h2>Software, websites, hosting and domains</h2>
+    ${ul(['NetFlow Cloud software is provided by NetFlow Cloud under its own terms of use, and we act as its authorized partner.',
+          'Hosting and software plans are billed in advance for the period you choose and renew only when you agree to renew.',
+          'Domains are registered in your name through the domain registry. Registration and renewal follow the registry\'s rules.',
+          'Website design work follows the scope and timeline agreed with you in writing or on WhatsApp.'])}
+    <h2>Your responsibilities</h2>
+    <p>Give us correct name, mobile number, address and details for domains or websites. We are not responsible for delays or errors caused by wrong details.</p>
+    <h2>Liability</h2>
+    <p>Our liability for any order is limited to the amount you paid for that order. We are not liable for indirect losses such as lost business or data.</p>
+    <h2>Governing law</h2>
+    <p>These terms are governed by the laws of India. Any dispute is subject to the courts at ${esc(placeOf() || 'our business location')}.</p>` },
+
+  privacy: { title: 'Privacy Policy', body: () => `
+    <p>${esc(isp.name)} respects your privacy. This page explains what we collect when you order from the store and how we use it.</p>
+    <h2>What we collect</h2>
+    <p>Only what you type into the order form: your name, mobile number, address and notes (for example a domain name). This store page does not use cookies and does not save your details in your browser.</p>
+    <h2>How your order reaches us</h2>
+    <p>When you press "Send order on WhatsApp", your order opens as a WhatsApp message to us. It is sent through WhatsApp and is covered by WhatsApp's own privacy policy.</p>
+    <h2>How we use it</h2>
+    ${ul(['To confirm and fulfil your order', 'To contact you about price, delivery, installation and support', 'To register domains or set up services you asked for'])}
+    <h2>Who we share it with</h2>
+    <p>Only where needed to fulfil your order: delivery partners, domain registries, hosting and payment service providers, and NetFlow Cloud for software setup. We do not sell your personal data.</p>
+    <h2>Your choices</h2>
+    <p>You can ask us to correct or delete your details at any time using the contact details on the Contact Us page.</p>` },
+
+  refund: { title: 'Refund & Cancellation', body: () => `
+    <h2>Cancelling an order</h2>
+    <p>You can cancel an order for free before it is dispatched or before work on it has started. Contact us on WhatsApp with your order details.</p>
+    <h2>Hardware</h2>
+    ${ul(['If an item arrives damaged or defective, tell us within ' + POLICY_CFG.returnDays + ' days of delivery with photos. We will replace it or refund you.',
+          'Items that have been installed or used are not returnable unless they are defective.',
+          'After that period, defects are handled under the manufacturer\'s warranty.'])}
+    <h2>Software, websites and hosting</h2>
+    ${ul(['Cancelled before work or setup starts: full refund.',
+          'Cancelled after work has started: refund of the unused part, after deducting work already done.',
+          'Hosting and software plans are not refunded for a period that has already started.'])}
+    <h2>Domains</h2>
+    <p>Domain registrations and renewals cannot be cancelled or refunded once they are processed, because registries do not allow it.</p>
+    <h2>How refunds are paid</h2>
+    <p>Approved refunds go back to the original payment method within ${esc(POLICY_CFG.refundTime)}.</p>` },
+
+  shipping: { title: 'Shipping & Delivery', body: () => `
+    <h2>Hardware</h2>
+    <p>Routers, ONUs and cables are delivered or installed within ${esc(POLICY_CFG.deliveryTime)} of order confirmation${placeOf() ? ' in and around ' + esc(placeOf()) : ''}. Delivery charges, if any, are told to you before you pay. For other locations we confirm shipping time and cost on WhatsApp.</p>
+    <h2>Services</h2>
+    ${ul(['Hosting and domains are set up after payment is received, and details are sent to you on WhatsApp or email.',
+          'Software setup starts after payment, and the start date is confirmed with you.',
+          'Website design timelines are agreed with you before work begins.'])}
+    <h2>Delays</h2>
+    <p>If an order is delayed for any reason, we will tell you on WhatsApp as soon as we know.</p>` }
+};
+
+// Keeps ?f=<slug> in the link and sets or clears ?page=
+function pageUrl(key) {
+  const p = new URLSearchParams(location.search);
+  p.delete('page'); if (key) p.set('page', key);
+  const qs = p.toString();
+  return location.pathname + (qs ? '?' + qs : '');
+}
+
+function renderFooterLinks() {
+  $('ft-links').innerHTML = Object.keys(POLICIES)
+    .map(k => `<a href="${esc(pageUrl(k))}">${esc(POLICIES[k].title)}</a>`).join('');
+}
+
+function renderPolicyPage(key) {
+  const P = POLICIES[key];
+  document.title = P.title + ' – ' + (isp.name || 'Store');
+  $('hero').hidden = true;
+  $('secnav').hidden = true;
+  $('policy-view').innerHTML = `<article class="policy">
+    <a class="back" href="${esc(pageUrl(''))}">Back to store</a>
+    <h1>${esc(P.title)}</h1>
+    <div class="upd">Last updated ${esc(POLICY_CFG.updated)}</div>
+    ${P.body()}
+  </article>`;
+  $('policy-view').hidden = false;
+  window.scrollTo(0, 0);
 }
 
 // ══════════════════════════════════════
