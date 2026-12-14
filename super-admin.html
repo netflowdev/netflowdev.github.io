@@ -368,6 +368,42 @@ tr:hover td{background:rgba(124,109,250,.04);}
       </div>
 
       <div class="card">
+        <div class="card-title">Cashfree Split Account</div>
+        <div class="warn-box">⚠️ This is NetFlow's own Cashfree merchant account. Payments for franchises using "Cashfree (Split)" are collected here, and each franchise's share is split to its vendor.</div>
+        <div class="fgrid">
+          <div class="ff"><label>Cashfree App ID</label><input id="cf-app-id" placeholder="App ID"/></div>
+          <div class="ff"><label>Cashfree Secret Key</label><input id="cf-secret" type="password" placeholder="Secret key"/></div>
+          <div class="ff">
+            <label>Environment</label>
+            <select id="cf-env">
+              <option value="test">🧪 Test (Sandbox)</option>
+              <option value="production">🚀 Production (Live)</option>
+            </select>
+          </div>
+          <div class="ff"><label>Default fee % per payment</label><input id="cf-fee" type="number" step="0.01" min="0" max="100" placeholder="e.g. 2"/></div>
+        </div>
+        <div class="errmsg" id="cf-err"></div>
+        <div class="mactions"><button class="btn bpu" id="cf-btn" onclick="submitCashfreeConfig()">Save Cashfree Settings</button></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Cashfree Embedded (Partner)</div>
+        <div class="warn-box">⚠️ NetFlow's Cashfree Partner API key. Franchises using "Cashfree Embedded" are paid directly into their own Cashfree merchant account. You only enter each franchise's Merchant ID.</div>
+        <div class="fgrid">
+          <div class="ff"><label>Partner API Key</label><input id="cfp-key" type="password" placeholder="Partner API key"/></div>
+          <div class="ff">
+            <label>Environment</label>
+            <select id="cfp-env">
+              <option value="test">🧪 Test (Sandbox)</option>
+              <option value="production">🚀 Production (Live)</option>
+            </select>
+          </div>
+        </div>
+        <div class="errmsg" id="cfp-err"></div>
+        <div class="mactions"><button class="btn bpu" id="cfp-btn" onclick="submitCashfreePartnerConfig()">Save Embedded Settings</button></div>
+      </div>
+
+      <div class="card">
         <div class="card-title">Easebuzz Credentials</div>
         <div class="warn-box">⚠️ This is NetFlow's own merchant account — separate from any franchise's payment gateway. Used to bill franchises for IPTV slots and WhatsApp credits.</div>
         <div class="fgrid">
@@ -505,8 +541,25 @@ tr:hover td{background:rgba(124,109,250,.04);}
         <label>Payment Gateway</label>
         <select id="f-gateway" onchange="updateGWFields()">
           <option value="easebuzz">EaseBuzz</option>
+          <option value="cashfree_split">Cashfree (Split)</option>
+          <option value="cashfree_embedded">Cashfree Embedded</option>
           <option value="none">No payment gateway</option>
         </select>
+      </div>
+
+      <!-- CASHFREE SPLIT FIELDS -->
+      <div id="cashfree-split-fields" style="grid-column:1/-1;display:none">
+        <div class="fgrid">
+          <div class="ff"><label>Cashfree Vendor ID</label><input id="f-cf-vendor" placeholder="Vendor ID from Cashfree"/></div>
+          <div class="ff"><label>Fee % override (optional)</label><input id="f-cf-fee" type="number" step="0.01" min="0" max="100" placeholder="Blank = use default"/></div>
+        </div>
+      </div>
+
+      <!-- CASHFREE EMBEDDED FIELDS -->
+      <div id="cashfree-embedded-fields" style="grid-column:1/-1;display:none">
+        <div class="fgrid">
+          <div class="ff"><label>Cashfree Merchant ID</label><input id="f-cf-merchant" placeholder="Merchant ID from Partner Dashboard"/></div>
+        </div>
       </div>
 
       <!-- EASEBUZZ FIELDS -->
@@ -905,6 +958,8 @@ async function loadFranchises(){
 function updateGWFields(){
   const gw=$('f-gateway').value;
   $('easebuzz-fields').style.display=gw==='easebuzz'?'block':'none';
+  $('cashfree-split-fields').style.display=gw==='cashfree_split'?'block':'none';
+  $('cashfree-embedded-fields').style.display=gw==='cashfree_embedded'?'block':'none';
 }
 
 function openAddFranchise(){
@@ -915,6 +970,7 @@ function openAddFranchise(){
    'f-ebz-key','f-ebz-salt','f-wa-owner-number','f-wa-phone-id','f-wa-token'
   ].forEach(i=>$(i).value='');
   $('f-gateway').value='easebuzz';$('f-active').value='1';$('f-err').style.display='none';
+  $('f-cf-vendor').value='';$('f-cf-fee').value='';$('f-cf-merchant').value='';
   $('f-type').value='full';
   $('f-isp-limit').value='';$('f-isp-status').value='active';$('f-isp-expiry').value='';
   $('iptv-plan-locked').style.display='block';
@@ -952,6 +1008,9 @@ async function openEditFranchise(id){
   $('f-ebz-key').value=f.easebuzz_key||'';
   $('f-ebz-salt').value=f.easebuzz_salt||'';
   $('f-ebz-env').value=f.easebuzz_env||'production';
+  $('f-cf-vendor').value=f.cashfree_vendor_id||'';
+  $('f-cf-fee').value=(f.cashfree_split_fee_percent ?? '');
+  $('f-cf-merchant').value=f.cashfree_merchant_id||'';
   $('f-jaze-url').value=f.jaze_api_url||'';$('f-jaze-user').value=f.jaze_api_username||'';
   $('f-jaze-key').value=f.jaze_api_key||'';
   $('f-mk-key').value=f.mikrotik_api_key||'';
@@ -1042,6 +1101,9 @@ async function submitFranchise(){
     easebuzz_key:$('f-ebz-key').value.trim(),
     easebuzz_salt:$('f-ebz-salt').value.trim(),
     easebuzz_env:$('f-ebz-env').value,
+    cashfree_vendor_id:$('f-cf-vendor').value.trim(),
+    cashfree_split_fee_percent:$('f-cf-fee').value.trim(),
+    cashfree_merchant_id:$('f-cf-merchant').value.trim(),
     jaze_api_url:$('f-jaze-url').value.trim(),jaze_api_username:$('f-jaze-user').value.trim(),
     jaze_api_key:$('f-jaze-key').value.trim(),
     mikrotik_api_key:$('f-mk-key').value.trim(),
@@ -1303,6 +1365,12 @@ async function loadPlatformConfig(){
     $('pb-key').value = c.easebuzz_key || '';
     $('pb-salt').value = c.easebuzz_salt || '';
     $('pb-env').value = c.easebuzz_env || 'test';
+    $('cf-app-id').value = c.cashfree_app_id || '';
+    $('cf-secret').value = c.cashfree_secret || '';
+    $('cf-env').value = c.cashfree_env || 'test';
+    $('cf-fee').value = (c.cashfree_split_fee_percent ?? 0);
+    $('cfp-key').value = c.cashfree_partner_key || '';
+    $('cfp-env').value = c.cashfree_partner_env || 'test';
   }catch(e){}
 }
 
@@ -1317,6 +1385,40 @@ async function submitPlatformConfig(){
     else { err.textContent = r.error||'Failed'; err.style.display='block'; }
   }catch(e){ err.textContent='Network error'; err.style.display='block'; }
   finally{ btn.disabled=false; btn.textContent='Save Credentials'; }
+}
+
+async function submitCashfreePartnerConfig(){
+  const btn=$('cfp-btn'), err=$('cfp-err');
+  err.style.display='none';
+  const d = {
+    cashfree_partner_key: $('cfp-key').value.trim(),
+    cashfree_partner_env: $('cfp-env').value
+  };
+  btn.disabled=true; btn.textContent='Saving...';
+  try{
+    const r = await apiFetch('PUT', '/api/super/platform-billing-config', d);
+    if(r.success){ toast('Embedded settings saved!'); }
+    else { err.textContent = r.error||'Failed'; err.style.display='block'; }
+  }catch(e){ err.textContent='Network error'; err.style.display='block'; }
+  finally{ btn.disabled=false; btn.textContent='Save Embedded Settings'; }
+}
+
+async function submitCashfreeConfig(){
+  const btn=$('cf-btn'), err=$('cf-err');
+  err.style.display='none';
+  const d = {
+    cashfree_app_id: $('cf-app-id').value.trim(),
+    cashfree_secret: $('cf-secret').value.trim(),
+    cashfree_env: $('cf-env').value,
+    cashfree_split_fee_percent: $('cf-fee').value.trim()
+  };
+  btn.disabled=true; btn.textContent='Saving...';
+  try{
+    const r = await apiFetch('PUT', '/api/super/platform-billing-config', d);
+    if(r.success){ toast('Cashfree settings saved!'); }
+    else { err.textContent = r.error||'Failed'; err.style.display='block'; }
+  }catch(e){ err.textContent='Network error'; err.style.display='block'; }
+  finally{ btn.disabled=false; btn.textContent='Save Cashfree Settings'; }
 }
 
 async function loadFranchiseOptionsForBilling(){
