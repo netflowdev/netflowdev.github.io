@@ -2449,7 +2449,7 @@
             <div class="nav-icon">🏦</div>
             Settlements
           </div>
-          <div class="nav-item" id="nav-colreport" onclick="showPage('colreport')">
+            <div class="nav-item" id="nav-colreport" onclick="openColReport('month','all')">
             <div class="nav-icon">📊</div>
             Collection Report
           </div>
@@ -3213,7 +3213,6 @@
                       <th>Speed ↑</th>
                       <th>Price</th>
                       <th>Validity</th>
-                      <th>ISP Server</th>
                       <th>Default Pool</th>
                       <th>Status</th>
                       <th style="padding-right: 20px">Actions</th>
@@ -3913,13 +3912,13 @@
             <div class="ff">
               <label>Allow partial payments</label>
               <select id="ps-allow" onchange="togglePsMin()">
-                <option value="0">OFF - customers must pay the full amount</option>
-                <option value="1">ON - customers can pay part of the due</option>
+                <option value="0">OFF - full amount only</option>
+                <option value="1">ON - partial payments allowed</option>
               </select>
             </div>
             <div class="ff" id="ps-min-wrap">
               <label>Minimum partial amount (₹)</label>
-              <input id="ps-min" type="number" min="0" placeholder="e.g. 100" /><div style="font-size:11px;color:#888;margin-top:4px">Used for every customer who can pay partially, including those set to "Always allow" even when the switch above is OFF. Empty = ₹1.</div>
+              <input id="ps-min" type="number" min="0" placeholder="e.g. 100" /><div style="font-size:11px;color:#888;margin-top:4px">Applies to all customers. Empty = ₹1.</div>
             </div>
             <div class="errmsg" id="ps-err"></div>
             <div class="mactions">
@@ -4088,7 +4087,7 @@
           <div class="cm-pane active" data-pane="details">
             <div class="fgrid">
               <div class="ff">
-                <label>Customer name <span style="font-weight:400;color:var(--txt3)">(optional)</span></label>
+                <label>Customer name (Nick Name)*</label>
                 <input id="a-local" />
               </div>
               <div class="ff">
@@ -4187,7 +4186,7 @@
           <div class="cm-pane active" data-pane="details">
             <div class="fgrid">
               <div class="ff">
-                <label>Customer name <span style="font-weight:400;color:var(--txt3)">(optional)</span></label>
+                <label>Customer name (Nick name)*</label>
                 <input id="e-local" />
               </div>
               <div class="ff">
@@ -4266,7 +4265,7 @@
               <div class="ff">
                 <label>ISP Server *</label>
                 <select id="e-isp" onchange="updateEditPoolHint()">
-                  <option value="5">Manual (No ISP Integration)</option>
+                  <option value="5">None (Only Billing)</option>
                   <option value="1">Jaze ISP Server</option>
                   <option value="6">Height8 ISP Server</option>
                   <option value="2">NetAdmin Server</option>
@@ -4277,7 +4276,7 @@
                 <input id="e-iuser" />
               </div>
               <div class="ff">
-                <label>Internet Plan</label>
+                <label>Internet Plan*</label>
                 <select id="e-plan" onchange="updateEditPlanWarn();filterEditPools()">
                   <option value="">— Select Plan —</option>
                 </select>
@@ -4305,35 +4304,37 @@
           <!-- TAB 4: BILLING -->
           <div class="cm-pane" data-pane="billing">
             <div class="fgrid">
+              <div class="ff full">
+                <label>Billing Type</label>
+                <select id="e-billing-type" onchange="togglePostpaidFieldsEdit()">
+                  <option value="prepaid">Prepaid - customer pays first (online), then the plan recharges automatically</option>
+                  <option value="postpaid">Postpaid - bill is generated, customer pays later</option>
+                </select>
+              </div>
+
+              <div class="ff">
+                <label>Expiry Date</label>
+                <input id="e-expiry" type="date" required />
+              </div>
               <div class="ff">
                 <label>Balance Due (₹)</label>
                 <input id="e-due" type="number" placeholder="0" min="0" />
               </div>
-              <div class="ff">
-                <label>Billing Type</label>
-                <select id="e-billing-type" onchange="togglePostpaidFieldsEdit()">
-                  <option value="prepaid">Prepaid</option>
-                  <option value="postpaid">Postpaid</option>
-                </select>
+
+              <div class="ff" id="e-currentduedate-field" style="display:none">
+                <label>Due Date / Last Reminder</label>
+                <input id="e-current-due-date" type="date" required />
+                <small style="color:var(--txt3);font-size:11px">Customer is reminded on this date.</small>
               </div>
-              <div class="ff" id="e-duemode-field">
-                <label>Due Payment Mode</label>
-                <select id="e-due-mode">
-                  <option value="auto">Auto (recommended)</option>
-                  <option value="due_only">Force Due Only</option>
-                  <option value="normal">Force Due + Renew</option>
-                </select>
-              </div>
-              <div class="ff" id="e-partial-field">
-                <label>Partial Payment</label>
-                <select id="e-partial-mode">
-                  <option value="follow">Follow franchise setting</option>
-                  <option value="allow">Always allow</option>
-                  <option value="deny">Never allow</option>
+              <div class="ff" id="e-autosuspend-field" style="display:none">
+                <label>Block if not paid by due date?</label>
+                <select id="e-auto-suspend">
+                  <option value="1">Yes - block customer</option>
+                  <option value="0">No - only send reminder</option>
                 </select>
               </div>
               <div class="ff" id="e-postpaid-fields" style="display:none">
-                <label>Grace Period (days)</label>
+                <label>Days allowed to pay (grace)</label>
                 <select id="e-grace-days">
                   <option value="7">7 days</option>
                   <option value="10">10 days</option>
@@ -4341,24 +4342,25 @@
                   <option value="20">20 days</option>
                 </select>
               </div>
-              <div class="ff" id="e-autosuspend-field" style="display:none">
-                <label>Auto-Block on Overdue</label>
-                <select id="e-auto-suspend">
-                  <option value="1">ON — auto block after grace period</option>
-                  <option value="0">OFF — only remind, don't block</option>
-                </select>
-              </div>
               <div class="ff" id="e-nextbilldate-field" style="display:none">
                 <label>Next Bill Generation Date</label>
                 <input id="e-next-bill-date" type="date" required />
               </div>
-              <div class="ff" id="e-currentduedate-field" style="display:none">
-                <label>Reminder Date (Auto block if due pending)</label>
-                <input id="e-current-due-date" type="date" required />
-              </div>
-              <div class="ff">
-                <label>Expiry Date</label>
-                <input id="e-expiry" type="date" required />
+
+              <div class="ff full" id="e-adv-wrap">
+                <details id="e-adv" style="border-top:1px solid var(--border);padding-top:10px">
+                  <summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--txt2)">Advanced settings</summary>
+                  <div class="fgrid" style="margin-top:12px">
+                    <div class="ff" id="e-duemode-field">
+                      <label>When customer pays a due</label>
+                      <select id="e-due-mode">
+                        <option value="auto">Automatic (recommended)</option>
+                        <option value="due_only">Clear due only</option>
+                        <option value="normal">Clear due and renew</option>
+                      </select>
+                    </div>
+                  </div>
+                </details>
               </div>
             </div>
           </div>
@@ -4499,14 +4501,14 @@
             <div class="ff full" id="cc-isp-wrap" style="display:none">
               <label style="display:flex;gap:8px;align-items:center;font-weight:400;cursor:pointer">
                 <input type="checkbox" id="cc-isp" checked />
-                <span>Activate / reactivate on ISP</span>
+                <span style="color: var(--txt); font-weight: 600; font-size: 13px">Activate / reactivate on ISP</span>
               </label>
               <small style="color:var(--txt3)">Uncheck to only record the money. Customer will not be enabled on the router.</small>
             </div>
             <div class="ff full" id="cc-plan-wrap">
               <label>Plan *</label>
               <select id="cc-plan">
-                <option value="">— Select Plan —</option>
+                <option value="">- Select Plan -</option>
               </select>
             </div>
             <div class="ff">
@@ -4524,7 +4526,7 @@
             <small style="color:var(--txt3)">Leave as today, or pick the past date the customer actually paid.</small>
             <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:8px;cursor:pointer">
               <input type="checkbox" id="cc-wa" />
-              <span>Send WhatsApp message to customer</span>
+              <span style="color: var(--txt); font-weight: 600; font-size: 13px">Send WhatsApp message to customer</span>
             </label>
           </div>
           <div class="errmsg" id="cc-err"></div>
@@ -4591,7 +4593,7 @@
     <div id="gb-preview" style="font-size:13px;padding:10px 12px;border-radius:8px;background:var(--bg2,#f4f5f7);margin-bottom:14px"></div>
     
     <div class="ff" id="gb-due-wrap" style="display:none;margin-bottom:14px">
-      <label>Pay within (days) — shown in the WhatsApp message</label>
+      <label>Pay within (days) - shown in the WhatsApp message</label>
       <input type="number" id="gb-due-days" min="0" max="60" value="7"/>
     </div>
     <label id="gb-isp-wrap" style="display:none;align-items:center;gap:8px;font-size:13px;margin-bottom:14px;cursor:pointer">
@@ -4756,8 +4758,8 @@
             <div class="ff full">
               <label>Band Swap (WLANConfig.1 = 5GHz)</label>
               <select id="brand-swap">
-                <option value="0">No — .1 is 2.4GHz, .5 is 5GHz (default)</option>
-                <option value="1">Yes — .1 is 5GHz, .5 is 2.4GHz (swapped)</option>
+                <option value="0">No - .1 is 2.4GHz, .5 is 5GHz (default)</option>
+                <option value="1">Yes - .1 is 5GHz, .5 is 2.4GHz (swapped)</option>
               </select>
             </div>
             <div class="ff full">
@@ -5145,7 +5147,7 @@
           const c = jz.cloneNode(true);
           c.className = "h8-card";
           c.title = "H8 wallet balance";
-          c.querySelector("span").textContent = "H8 Wallet";
+          c.querySelector("span").textContent = "Height8 Wallet";
           c.querySelector(".jz-bal").className = "h8-bal";
           const b = c.querySelector(".jz-refresh");
           b.className = "h8-refresh";
@@ -5368,7 +5370,7 @@
         if (!c) return;
         const items = [];
         if (!window.matchMedia("(max-width: 768px)").matches) items.push(["link", "Send payment link", function () { openPayReminder(id); }]);
-        items.push(["bill", "Generate bill now", function () { generateBillNow(id, c.name); }]);
+        items.push(["bill", c.billing_type === "postpaid" ? "Generate bill now" : "Recharge", function () { generateBillNow(id, c.name); }]);
         if (String(c.isp_server_id) === "2") {
           items.push(["link", "Sync to router", function () { syncToRouter(id, c.name); }]);
         }
@@ -6115,7 +6117,6 @@
         $("e-next-bill-date").value = c.next_bill_date || "";
         togglePostpaidFieldsEdit();
         if ($("e-due-mode")) $("e-due-mode").value = c.due_payment_mode || "auto";
-        if ($("e-partial-mode")) $("e-partial-mode").value = c.partial_payment_mode || "follow";
         $("e-orig-phone").value = c.phone || "";
         updateEditPassHint();
         updateEditPlanWarn();
@@ -6141,7 +6142,7 @@
           isp_server_id: 5, // Manual (No ISP Integration); change in Edit
         };
         if (!d.name || !d.phone) {
-          showErr(err, "Name and phone required");
+          showErr(err, "Customer Name and phone required");
           return;
         }
         btn.disabled = true;
@@ -6168,6 +6169,8 @@
           err = $("e-err");
         err.style.display = "none";
         const id = $("e-id").value;
+        if (!$("e-local").value.trim()) { err.textContent = "Customer name is required"; err.style.display = "block"; return; }
+        if (!$("e-plan").value) { err.textContent = "Please select an Internet Plan"; err.style.display = "block"; return; }
         const d = {
           name: $("e-name").value.trim(),
           local_name: $("e-local").value.trim(),
@@ -6189,7 +6192,6 @@
           wifi_band: $("e-wifi-band") ? $("e-wifi-band").value || "single" : "single",
           balance_due: parseFloat($("e-due").value) || 0,
           due_payment_mode: $("e-due-mode") ? $("e-due-mode").value : "auto",
-          partial_payment_mode: $("e-partial-mode") ? $("e-partial-mode").value : "follow",
           billing_type: $("e-billing-type").value,
           grace_period_days: parseInt($("e-grace-days").value) || 10,
           auto_suspend_enabled: parseInt($("e-auto-suspend").value),
@@ -7418,12 +7420,8 @@
                 p.price +
                 '</td><td style="font-family:var(--mono);color:var(--txt)">' +
                 (p.validity_days || 30) +
-                ' days</td><td><span class="badge binfo">' +
-                (p.isp_server_name || "—") +
-                '</span></td><td style="font-size:12px;color:var(--txt2)">' +
-                (p.isp_server_name !== "netadmin"
-                  ? "—"
-                  : p.default_pool_name || '<span style="color:var(--red)">Not set</span>') +
+                ' days</td><td style="font-size:12px;color:var(--txt2)">' +
+                (p.default_pool_name || '<span style="color:var(--red)">Not set</span>') +
                 "</td><td>" +
                 sbadge(p.is_active ? "active" : "inactive") +
                 '</td><td style="padding-right:20px"><div class="abtns"><button class="btn bsm bedit" onclick="openEditPlan(' +
@@ -7590,7 +7588,7 @@
         const pn = (custCache.find((x) => x.id === id) || {}).plan_name;
         sel.innerHTML = "✓ Selected: <strong>" + name + "</strong>" + (pn ? " · " + pn : "") + (due > 0 ? ' · <span style="color:var(--red)">Due ₹' + due + '</span>' : "");
         const cu = custCache.find((x) => x.id === id);
-        $("cc-action-wrap").style.display = cu && cu.billing_type === "postpaid" ? "none" : "block";
+        $("cc-action-wrap").style.display = "none"; // cash is always "collect only"
         // Default amount = full remaining due (or the plan price if nothing is due)
         const _due = Number(cu && cu.balance_due) || 0, _pp = Number(cu && cu.plan_price) || 0;
         $("cc-amt").value = _due > 0 ? _due : (_pp > 0 ? _pp : "");
@@ -9316,7 +9314,7 @@ function togglePostpaidFieldsEdit() {
   $('e-autosuspend-field').style.display = isPost ? '' : 'none';
   $('e-currentduedate-field').style.display = isPost ? '' : 'none';
   $('e-nextbilldate-field').style.display = 'none';
-  $('e-duemode-field').style.display = isPost ? 'none' : '';
+  $('e-adv-wrap').style.display = isPost ? 'none' : '';
 }
 
 // ── Suspend modal ────────────────────────────────────────────
