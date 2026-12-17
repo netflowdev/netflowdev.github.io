@@ -2837,6 +2837,7 @@
                 <option value="suspend">Block</option>
                 <option value="reactivate">Reactivate</option>
                 <option value="jaze_renew">Jaze Renewal</option>
+                <option value="h8_renew">Height8 Renewal</option>
               </select>
               <input class="sbox" id="act-q" placeholder="Search name, phone, username, plan..." oninput="actRender()" />
             </div>
@@ -4267,6 +4268,7 @@
                 <select id="e-isp" onchange="updateEditPoolHint()">
                   <option value="5">Manual (No ISP Integration)</option>
                   <option value="1">Jaze ISP Server</option>
+                  <option value="6">Height8 ISP Server</option>
                   <option value="2">NetAdmin Server</option>
                 </select>
               </div>
@@ -4915,6 +4917,7 @@
       }
       function abadge(a) {
         if (a === "jaze_renew") return '<span class="badge bok">Jaze Renewal</span>';
+        if (a === "h8_renew") return '<span class="badge binfo">Height8 Renewal</span>';
         if (a === "manual") return '<span class="badge bgray">Manual</span>';
         if (a === "suspend") return '<span class="badge bwarn">⏸ Block</span>';
         if (a === "reactivate") return '<span class="badge bok">▶ Reactivate</span>';
@@ -4935,16 +4938,19 @@
       function payIsp(p) {
         const id = p.customer_isp_server_id, bt = p.customer_billing_type;
         if (id == null && !bt) return { bar: "transparent", text: "" };
-        const name = id == 1 ? "Jaze" : id == 5 ? "Manual" : "NetAdmin";
-        const bar = id == 1 ? "#0f9d82" : id == 5 ? "#8e93a0" : "#d97706";
+        const name = id == 1 ? "Jaze" : id == 5 ? "Manual" : id == 6 ? "Height8" : "NetAdmin";
+        const bar = id == 1 ? "#0f9d82" : id == 5 ? "#8e93a0" : id == 6 ? "#2563eb" : "#d97706";
         const type = bt === "postpaid" ? '<span style="color:var(--purple)">Postpaid</span>' : "Prepaid";
         return { bar: bar, text: name + " · " + type };
       }
       function ispBadge(id) {
-        if (id == 1) return '<span class="badge bok">Jaze</span>';
-        if (id == 5) return '<span class="badge bgray">Manual</span>';
-        return '<span class="badge binfo">NetAdmin</span>';
+          if (id == 1) return '<span class="badge bok">Jaze</span>';
+          if (id == 2) return '<span class="badge binfo">NetAdmin</span>';
+          if (id == 5) return '<span class="badge bgray">Manual</span>';
+          if (id == 6) return '<span class="badge binfo">Height8</span>';
+          return '<span class="badge bgray">Unknown</span>';
       }
+
       function esc(s) {
         return (s || "").replace(/'/g, "&#39;").replace(/\\/g, "\\\\");
       }
@@ -5039,7 +5045,7 @@
           if (nav) nav.classList.toggle("active", p === name);
         });
         if (name === "dashboard") loadDash();
-        if (name === "customers") { loadCustomers(); loadJazeBalance(); }
+        if (name === "customers") { loadCustomers(); loadJazeBalance(); loadH8Balance(); }
         if (name === "activations") loadActivations();
         if (name === "payments") loadPayments();
         if (name === "settlements") loadSettlements();
@@ -5131,9 +5137,68 @@
         }
       }
 
+      async function loadH8Balance(force) {
+        // Build the H8 chip from the Jaze chip once, so no HTML change is needed
+        document.querySelectorAll(".jz-card").forEach(function (jz) {
+          const nx = jz.nextElementSibling;
+          if (nx && nx.classList.contains("h8-card")) return;
+          const c = jz.cloneNode(true);
+          c.className = "h8-card";
+          c.title = "H8 wallet balance";
+          c.querySelector("span").textContent = "H8 Wallet";
+          c.querySelector(".jz-bal").className = "h8-bal";
+          const b = c.querySelector(".jz-refresh");
+          b.className = "h8-refresh";
+          b.title = "Refresh H8 balance";
+          b.setAttribute("onclick", "loadH8Balance(true)");
+          jz.parentNode.insertBefore(c, jz.nextSibling);
+        });
+        const cards = document.querySelectorAll(".h8-card");
+        if (!cards.length) return;
+        const KEY = "ngn_h8_bal";
+        const who = (localStorage.getItem("ngn_token") || "").slice(-16);
+        const p2 = function (n) { return String(n).padStart(2, "0"); };
+        const setCards = function (fn) { cards.forEach(function (card) { fn(card, card.querySelector(".h8-bal")); }); };
+        const show = function (c) {
+          setCards(function (card, v) {
+            card.style.display = "flex";
+            if (c.error) {
+              v.textContent = "Unavailable";
+              v.style.color = "var(--red)";
+              card.title = "H8: " + c.error + " · tap ⟳ to retry";
+              return;
+            }
+            const d = new Date(c.at);
+            v.style.color = "var(--blue)";
+            v.textContent = "₹" + Number(c.balance).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            card.title = "H8 wallet · updated " + p2(d.getHours()) + ":" + p2(d.getMinutes()) + " · tap ⟳ to refresh";
+          });
+        };
+        if (!force) {
+          try {
+            const c = JSON.parse(localStorage.getItem(KEY) || "null");
+            if (c && c.who === who && c.at) { show(c); return; }
+          } catch (e) {}
+        }
+        const btns = document.querySelectorAll(".h8-refresh");
+        btns.forEach(function (b) { b.disabled = true; b.textContent = "…"; });
+        try {
+          const r = await apiFetch("GET", "/api/admin/h8-balance");
+          if (!r.success || !r.data || !r.data.configured) { setCards(function (card) { card.style.display = "none"; }); return; }
+          const c = r.data.error ? { error: r.data.error, at: Date.now(), who: who } : { balance: r.data.balance, at: Date.now(), who: who };
+          try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {}
+          show(c);
+        } catch (e) {
+          setCards(function (card) { card.style.display = "none"; });
+        } finally {
+          btns.forEach(function (b) { b.disabled = false; b.textContent = "⟳"; });
+        }
+      }
+
       async function loadDash() {
         loadSystemStatus();
         loadJazeBalance();
+        loadH8Balance();
         try {
           const [cr, ar, pr, fr] = await Promise.all([
             apiFetch("GET", "/api/admin/customers?page=1&limit=9999"),
@@ -5180,7 +5245,7 @@
                     '<span style="width:3px;flex:none;border-radius:0;background:' + pi.bar + '"></span>' +
                     '<div>' +
                       '<div class="rc-name">' + esc(p.customer_local_name || p.customer_name || "—") + (p.customer_local_name ? '<div style="font-weight:400;font-size:11px;color:var(--txt3)">' + esc(p.customer_name || "") + '</div>' : "") + '</div>' +
-                      '<div class="rc-meta">' + (pi.text ? pi.text + ' · ' : '') + (p.payment_method || "—") + '</div>' +
+                      '<div class="rc-meta">' + (pi.text ? pi.text + ' · ' : '') + ({ cashfree_split: "Cashfree", cashfree_embedded: "Cashfree", easebuzz: "Easebuzz", razorpay: "Razorpay", cash: "Cash" }[p.payment_method] || p.payment_method || "—") + '</div>' +
                     '</div>' +
                   '</div>' +
                   '<div style="text-align:right">' +
@@ -6223,7 +6288,7 @@
                 "</td><td>" +
                 abadge(a.action) +
                 '</td><td style="color:var(--txt2);font-size:12px">' +
-                esc(a.mikrotik_profile && a.mikrotik_profile !== "jaze" ? a.mikrotik_profile : (a.plan_name || "—")) +
+                esc((a.mikrotik_profile && /FAILED|CHECK|\n/.test(a.mikrotik_profile)) ? a.mikrotik_profile : (a.plan_name || a.mikrotik_profile || "—")).replace(/\n/g, "<br>") +
                 '</td><td style="font-family:var(--mono);font-size:12px;color:var(--txt)">' +
                 fmtDate(a.expiry_date) +
                 "</td><td>" +
