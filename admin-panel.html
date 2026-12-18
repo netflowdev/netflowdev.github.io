@@ -580,6 +580,15 @@
         background: var(--purple-l);
         color: var(--purple);
       }
+      .bh8 {
+        background: rgba(0, 96, 176, 0.09);
+        color: #0060b0;
+      }
+      /* ISP badges: no dot */
+      td[data-label="ISP"] .badge::before,
+      .isp-inline .badge::before {
+        display: none;
+      }
       .btn {
         padding: 8px 16px;
         border-radius: var(--r-sm);
@@ -1776,8 +1785,27 @@
           font-size: 11px; color: var(--txt3); margin-top: 2px;
           white-space: normal; max-width: 130px; line-height: 1.3;
         }
+        /* Due column: let "DUE ONLY" and "Paid ₹… · date" wrap to the next line */
+        #ctbody td[data-label="Due"] { min-width: 125px; max-width: 150px; }
+        #ctbody td[data-label="Due"] > span { flex-wrap: wrap; row-gap: 3px; }
+        #ctbody td[data-label="Due"] > div { white-space: normal !important; line-height: 1.35; }
+        /* Status column: wrap long badges like "permanently disconnected" */
+        #ctbody td[data-label="Status"] { max-width: 120px; }
+        #ctbody td[data-label="Status"] .badge {
+          white-space: normal; max-width: 110px; line-height: 1.25;
+          border-radius: 12px; align-items: flex-start;
+        }
+        #ctbody td[data-label="Status"] .badge::before { margin-top: 4px; }
       }
 
+      /* Activations list (desktop): wrap long usernames, keep expiry on one line */
+      @media (min-width: 769px) {
+        #atbody td:nth-child(3) {
+          width: 170px; max-width: 170px;
+          white-space: normal; word-break: break-all; line-height: 1.35;
+        }
+        #atbody td:nth-child(6) { white-space: nowrap; }
+      }
       body.sb-open .mob-menu-btn { display: none !important; }
       .sb-close { display: none; }
       @media (max-width: 768px) {
@@ -4904,7 +4932,7 @@
           sent: "bok",
           skipped: "bwarn",
         };
-        return '<span class="badge ' + (m[s] || "bgray") + '">' + ({ disconnected: "permanently disconnected", suspended: "blocked" }[s] || s || "—") + "</span>";
+        return '<span class="badge ' + (m[s] || "bgray") + '">' + ({ disconnected: "Permanently Disconnected", suspended: "blocked" }[s] || s || "—") + "</span>";
       }
       // Online gateways (Easebuzz, Razorpay, Cashfree) = everything except cash
       function isOnlinePay(p) {
@@ -4919,7 +4947,7 @@
       }
       function abadge(a) {
         if (a === "jaze_renew") return '<span class="badge bok">Jaze Renewal</span>';
-        if (a === "h8_renew") return '<span class="badge binfo">Height8 Renewal</span>';
+        if (a === "h8_renew") return '<span class="badge bh8">Height8 Renewal</span>';
         if (a === "manual") return '<span class="badge bgray">Manual</span>';
         if (a === "suspend") return '<span class="badge bwarn">⏸ Block</span>';
         if (a === "reactivate") return '<span class="badge bok">▶ Reactivate</span>';
@@ -4949,7 +4977,7 @@
           if (id == 1) return '<span class="badge bok">Jaze</span>';
           if (id == 2) return '<span class="badge binfo">NetAdmin</span>';
           if (id == 5) return '<span class="badge bgray">Manual</span>';
-          if (id == 6) return '<span class="badge binfo">Height8</span>';
+          if (id == 6) return '<span class="badge bh8">Height8</span>';
           return '<span class="badge bgray">Unknown</span>';
       }
 
@@ -5139,31 +5167,35 @@
         }
       }
 
-      async function loadH8Balance(force) {
-        // Build the H8 chip from the Jaze chip once, so no HTML change is needed
+            async function loadH8Balance(force) {
+        // 1. Make sure a Height8 chip sits next to every Jaze chip (built here, not copied)
         document.querySelectorAll(".jz-card").forEach(function (jz) {
           const nx = jz.nextElementSibling;
-          if (nx && nx.classList.contains("h8-card")) return;
-          const c = jz.cloneNode(true);
+          if (nx && nx.classList.contains("h8-card") && nx.querySelector(".h8-bal") && nx.querySelector(".h8-refresh")) return;
+          if (nx && nx.classList.contains("h8-card")) nx.remove();
+          const c = document.createElement("div");
           c.className = "h8-card";
           c.title = "H8 wallet balance";
-          c.querySelector("span").textContent = "Height8 Wallet";
-          c.querySelector(".jz-bal").className = "h8-bal";
-          const b = c.querySelector(".jz-refresh");
-          b.className = "h8-refresh";
-          b.title = "Refresh H8 balance";
-          b.setAttribute("onclick", "loadH8Balance(true)");
+          c.style.cssText = "display:none;align-items:center;gap:8px;padding:5px 6px 5px 12px;border:1px solid rgba(0,0,0,0.1);border-radius:10px;font-size:13px";
+          c.innerHTML =
+            '<span style="color:var(--txt2);font-size:10px;letter-spacing:0.08em;font-weight:700">Height8 Wallet</span>' +
+            '<b class="h8-bal" style="color:var(--blue)">—</b>' +
+            '<button class="h8-refresh" type="button" title="Refresh H8 balance" onclick="loadH8Balance(true)" ' +
+            'style="border:0;background:transparent;cursor:pointer;font-size:17px;line-height:1;padding:2px 6px;color:var(--txt2)">⟳</button>';
           jz.parentNode.insertBefore(c, jz.nextSibling);
         });
-        const cards = document.querySelectorAll(".h8-card");
-        if (!cards.length) return;
+
         const KEY = "ngn_h8_bal";
         const who = (localStorage.getItem("ngn_token") || "").slice(-16);
         const p2 = function (n) { return String(n).padStart(2, "0"); };
-        const setCards = function (fn) { cards.forEach(function (card) { fn(card, card.querySelector(".h8-bal")); }); };
-        const show = function (c) {
-          setCards(function (card, v) {
+        const hideAll = function () {
+          document.querySelectorAll(".h8-card").forEach(function (card) { card.style.display = "none"; });
+        };
+        const render = function (c) {
+          document.querySelectorAll(".h8-card").forEach(function (card) {
+            const v = card.querySelector(".h8-bal");
             card.style.display = "flex";
+            if (!v) return;
             if (c.error) {
               v.textContent = "Unavailable";
               v.style.color = "var(--red)";
@@ -5176,24 +5208,34 @@
             card.title = "H8 wallet · updated " + p2(d.getHours()) + ":" + p2(d.getMinutes()) + " · tap ⟳ to refresh";
           });
         };
+
+        // 2. Page load: show the saved value, no request to H8
         if (!force) {
           try {
             const c = JSON.parse(localStorage.getItem(KEY) || "null");
-            if (c && c.who === who && c.at) { show(c); return; }
-          } catch (e) {}
+            if (c && c.who === who && c.at && c.balance !== undefined) { render(c); return; }
+          } catch (e) { console.error("H8 cache read failed:", e); }
         }
+
+        // 3. Fetch live (one request at a time)
+        if (window._h8Busy) return;
+        window._h8Busy = true;
         const btns = document.querySelectorAll(".h8-refresh");
         btns.forEach(function (b) { b.disabled = true; b.textContent = "…"; });
         try {
           const r = await apiFetch("GET", "/api/admin/h8-balance");
-          if (!r.success || !r.data || !r.data.configured) { setCards(function (card) { card.style.display = "none"; }); return; }
-          const c = r.data.error ? { error: r.data.error, at: Date.now(), who: who } : { balance: r.data.balance, at: Date.now(), who: who };
+          if (r && r.success && r.data && r.data.configured === false) { hideAll(); return; }
+          if (!r || !r.success || !r.data) { render({ error: (r && r.error) || "request failed" }); return; }
+          if (r.data.error) { render({ error: r.data.error }); return; }
+          const c = { balance: r.data.balance, at: Date.now(), who: who };
           try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {}
-          show(c);
+          render(c);
         } catch (e) {
-          setCards(function (card) { card.style.display = "none"; });
+          console.error("H8 balance failed:", e);
+          render({ error: "script error: " + (e && e.message) });
         } finally {
-          btns.forEach(function (b) { b.disabled = false; b.textContent = "⟳"; });
+          window._h8Busy = false;
+          document.querySelectorAll(".h8-refresh").forEach(function (b) { b.disabled = false; b.textContent = "⟳"; });
         }
       }
 
@@ -5442,9 +5484,9 @@
             '<td data-label="Plan" style="color:var(--txt2)">' + '<span class="plan-val"><span class="isp-inline">' + ispBadge(c.isp_server_id) + '</span>' + (c.plan_name || "—") + '</span>' + (c.pool_name ? '<div class="pool-sub" title="' + esc(c.pool_name) + '">' + esc(c.pool_name) + '</div>' : '') + '</td>' +
             '<td data-label="Expiry" style="font-family:var(--mono);font-size:12px;color:var(--txt);white-space:nowrap">' + fmtDate(c.expiry_date) + _daysLeftHtml(c.expiry_date) + '</td>' +
             '<td data-label="Due" style="color:' + (c.balance_due > 0 ? "var(--red)" : "var(--txt3)") + ';font-family:var(--mono);font-weight:' + (c.balance_due > 0 ? "700" : "400") + '">' +
-              '<span style="display:inline-flex;align-items:center;gap:6px">' + "₹" + (c.balance_due || 0) +
-            ((c.effective_due_mode || c.due_payment_mode) === "due_only" ? '<span class="badge berr" style="font-size:9px;padding:2px 6px">DUE ONLY</span>' : "") + '</span>' +
-            '<div class="due-bill" style="color:' + (c.billing_type === 'postpaid' ? 'var(--purple)' : 'var(--blue)') + '">' + (c.billing_type === 'postpaid' ? 'Postpaid' : 'Prepaid') + '</div>' +
+              '<span>' + "₹" + (c.balance_due || 0) + '</span>' +
+            '<div class="due-bill" style="color:' + (c.billing_type === 'postpaid' ? 'var(--txt2)' : 'var(--txt2)') + '">' + (c.billing_type === 'postpaid' ? 'Postpaid' : 'Prepaid') +
+            ((c.effective_due_mode || c.due_payment_mode) === "due_only" ? '<span style="color:var(--red);font-weight:600"> · due only</span>' : "") + '</div>' +
             (c.last_payment
               ? '<div style="margin-top:3px;font-family:var(--font);font-size:9.5px;font-weight:500;color:var(--txt3);white-space:nowrap">Paid ₹' + (Math.round(parseFloat(c.last_payment.split('|')[1]) * 100) / 100) + ' · ' + fmtDate(c.last_payment.split('|')[0].slice(0, 10)) + '</div>'
               : '') +
@@ -6351,11 +6393,12 @@
                 esc(p.customer_local_name || p.customer_name || "—") + (p.customer_local_name ? '<div style="font-weight:400;font-size:11px;color:var(--txt3)">' + esc(p.customer_name || "") + '</div>' : "") +
                 '</div><div style="font-size:11px;color:var(--txt3);font-family:var(--mono)">' +
                 (p.customer_phone || "") +
-                '</div>' + (payIsp(p).text ? '<div style="font-size:11px;color:var(--txt3);margin-top:2px">' + payIsp(p).text + '</div>' : '') + '</td><td data-label="Amount" style="font-family:var(--mono);font-weight:700;color:var(--green)">₹' +
+                '</div></td><td data-label="Amount" style="font-family:var(--mono);font-weight:700;color:var(--green)">₹' +
                 (p.amount_total || 0).toLocaleString("en-IN") +
                 '</td><td data-label="Method">' +
                 mbadge(p.payment_method) +
                 '</td><td data-label="Type" style="color:var(--txt2)">' +
+                (p.customer_isp_server_id != null ? '<div style="font-size:11px;color:var(--txt3);margin-bottom:2px">' + ({ 1: "Jaze", 5: "Manual", 6: "Height8" }[p.customer_isp_server_id] || "NetAdmin") + '</div>' : "") +
                 (p.recharge_type || "").replace(/_/g, " ") +
                 '</td><td data-label="App Ref" style="font-family:var(--mono);font-size:11px;color:var(--txt3)">' +
                 (p.payu_order_id || (p.payment_method === "cash" ? "CASH-" + p.id : "—")) +
@@ -9335,7 +9378,9 @@ function generateBillNow(id, name) {
   $('gb-err').style.display = 'none';
   $('gb-isp').checked = false;                       // ISP recharge is OFF by default
   const sid = parseInt(c.isp_server_id);
-  const ispLabel = sid === 1 ? 'Activate on Jaze portal' : (sid === 2 ? 'Activate on NetAdmin' : '');
+  const ispLabel = sid === 1 ? 'Renew on Jaze portal'
+    : (sid === 2 ? 'Renew on NetAdmin'
+    : (sid === 6 ? 'Renew on Height8 portal' : ''));
   $('gb-isp-label').textContent = ispLabel;
   $('gb-isp-wrap').style.display = (c.billing_type === 'postpaid' || !ispLabel) ? 'none' : 'flex';
   $('gb-due-days').value = 7;
