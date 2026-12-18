@@ -5109,7 +5109,10 @@
           const trNav = $("nav-tr069");
           if (trNav) trNav.style.display = r.data.wifi_method && r.data.wifi_method !== "none" ? "" : "none";
           const dot = { active: "on", warn: "warn", blocked: "off", not_configured: "idle", disabled: "idle" };
-          box.innerHTML = r.data.items.map(function (i) {
+          const rank = { active: 0, warn: 1, blocked: 2, disabled: 3, not_configured: 4 };
+          box.innerHTML = r.data.items.slice().sort(function (a, b) {
+            return (rank[a.state] !== undefined ? rank[a.state] : 9) - (rank[b.state] !== undefined ? rank[b.state] : 9);
+          }).map(function (i) {
             return '<div class="st-row"><div class="st-dot ' + (dot[i.state] || "idle") + '"></div><div>' +
               '<div class="st-name">' + esc(i.name) + '</div>' +
               '<div class="st-lbl">' + esc(i.label) + '</div></div></div>';
@@ -9407,7 +9410,6 @@ function gbDefaultStart(c) {
 }
 
 
-
 function gbUpdatePreview() {
   const c = (custCache || []).find(function (x) { return x.id === parseInt($('gb-cust-id').value); });
   if (!c) return;
@@ -9432,7 +9434,11 @@ async function submitGenerateBill() {
   const btn = $('gb-btn'), err = $('gb-err');
   err.style.display = 'none';
   if (!$('gb-custom').value) { err.textContent = 'Pick a start date'; err.style.display = 'block'; return; }
-  btn.disabled = true;
+  if (window._gbBusy) { err.textContent = 'Still working on the previous request, please wait.'; err.style.display = 'block'; return; }
+  window._gbBusy = true;
+  const _gbLabel = btn.textContent;
+  btn.textContent = 'Generating… please wait';
+  document.querySelectorAll('#m-genbill .btn').forEach(function (b) { b.disabled = true; });
   try {
     const r = await apiFetch('POST', '/api/admin/postpaid/generate-bill', {
       customer_id: id,
@@ -9460,7 +9466,9 @@ async function submitGenerateBill() {
     err.textContent = 'Network error';
     err.style.display = 'block';
   }
-  btn.disabled = false;
+  window._gbBusy = false;
+  btn.textContent = _gbLabel;
+  document.querySelectorAll('#m-genbill .btn').forEach(function (b) { b.disabled = false; });
 }
 
 async function submitSuspend() {
